@@ -149,6 +149,120 @@ standard reports; custom artwork and games retain their colours. Chat themes app
 to Conversation and Terminal without restarting a CLI or losing a draft. Terminal
 text has a minimum contrast ratio of 4.5; Original and Focus remain separate choices.
 
+## Back, Forward and Refresh in the Workspace window
+
+The breadcrumb of the desktop Workspace window starts with **Back**, **Forward**
+and **Refresh**. Back and Forward walk the window's own history. A card, a tab
+of a card and each page a report opens inside its frame (an article of a wiki)
+are steps in it, in the order they were opened; the tab that is already open
+adds none.
+
+Refresh reads the Workspace registry again and shows the open page as it is on
+disk now. An HTML page reloads inside its frame, so a rebuilt wiki stays on the
+article being read: the app sends `mrmak:reload` to the page layer
+(`report-chrome.mjs`), which checks that the page can still be read, answers
+`mrmak:reloading` and reloads. A page that cannot be read any more (its grant
+expired, the file is gone) answers `mrmak:reload-failed`, and a framed file
+without the layer does not answer within 1.5 seconds; in both cases the report
+is opened again in a new frame. Markdown, image, 3D and card tabs are opened
+again; an unsaved draft is kept, as on any reopening. Refresh also retries a
+page that could not be opened. `desktop/service/test/navigation-ui.mjs` checks
+these paths.
+
+## Mr. Mak's coordinator: provider, model, runtime and place
+
+The coordinator runs on one of two programs, `settings.coordinatorProvider`.
+Neither has a terminal: each is a CLI started without one, exchanging JSON
+messages on its standard streams, on the person's own sign-in for that CLI.
+One plan does not cover the other. The other CLIs are worker chats and cannot
+run the coordinator. The voice frontend is a different provider again (OpenAI
+Live, the `.env` key) and is named beside it, not chosen with it.
+
+- **Codex** (the default): `codex app-server --stdio`, in `coordinator.mjs`.
+  The Workspace tools are its dynamic tools; sandbox read-only, approvals
+  never, shell tool and multi-agent off; the conversation is ephemeral.
+- **Claude Code**: `claude -p` with `--input-format` and `--output-format
+  stream-json`, in `coordinator-claude.mjs`. It is started with no built-in
+  tool (`--tools ""`, `--restricted`), no settings, hooks, plugins, memory
+  files or MCP servers of the person or the folder (`--setting-sources ""`,
+  `--strict-mcp-config`, `--disable-slash-commands`), no prompt it could
+  wait on (`--permission-prompts none`) and no saved history
+  (`--no-session-persistence`), in a folder of its own under the state
+  folder. Mr. Mak's instructions replace its system prompt. Its only tools
+  are the Workspace tools, served over the same streams as an `sdk` MCP
+  server (`mcp_message` control requests), so nothing listens on a port and
+  no secret is involved. An image is sent as a picture up to 3.5 MB (PNG,
+  JPEG, WebP, GIF); a larger one or another format is named, not shown.
+
+`Coordinator` owns the requests, the tools, the record and the choice of
+model for both; a provider is a "side" with the same few operations (start,
+list models, send a request, interrupt, close). A request keeps the provider
+it started with. After a change of provider the next request stops the other
+process and starts a new conversation: the two do not share one, and each
+request already carries the last requests and the recent voice conversation.
+
+**The model line** of Mr. Mak's panel keeps three things apart, and
+`Coordinator.status()` reports them so:
+
+- the *saved choice*: `settings.coordinatorModel`, or null for "Codex default";
+- what the *provider's default* resolves to, once it has said, with its
+  source; never an assumed model. Codex: `config/read`, the model list's
+  default, or the model a conversation started on. Claude Code: what
+  `get_settings` reports as applied when its process starts;
+- the model the conversation is *running* on, as the provider names it.
+  Codex: `thread/start`, `thread/settings/updated`, `model/rerouted`.
+  Claude Code: `get_settings`, `system/init` and each reply's `model`.
+
+Each provider has its own saved model: `settings.coordinatorModel` (Codex) and
+`settings.coordinatorClaudeModel` (Claude Code). An alias and the model it
+resolves to are one model (`fable`, `claude-fable-5-2`).
+
+**Choosing.** `POST /api/coordinator/provider` saves the provider if its CLI is
+installed. The model list is the provider's own, for the signed-in account
+(Codex `model/list`; Claude Code the `initialize` reply and `list_models`);
+asking for it starts that provider's process. `POST /api/coordinator/model`
+saves a model, for its provider only, when that list has it and it offers the
+effort (medium or high; other efforts stay with worker chats). The choice
+applies to the next request, in the same conversation: Codex takes `model` and
+`effort` on `turn/start`, Claude Code `set_model` and `apply_flag_settings`.
+A request that is running is left alone.
+
+**Refusals.** If the provider answers that the model does not exist for the
+account (Codex `modelNotFound`, Claude Code `model_not_found`), or will not
+switch to it or start on it (Claude Code refuses `set_model` at once), and
+nothing has been done yet, the same request runs once more on the model that was working (else the
+Codex default). The refused choice stays saved and is shown as refused until
+the person chooses again; it is not tried again by itself. A request that has
+already used a tool is never run twice. Other failures are not blamed on the
+model.
+
+**Runtime tab.** The third tab is a read-only record kept by the service
+(`Coordinator.note`, the last 300 entries, in memory): process and
+conversation starts, requests, tool names with their outcome and time, model
+changes, refusals and errors, plus the sandbox, approval and tool limits and
+the context Codex reports. It never holds a message, a tool argument or an
+answer. Codex's diagnostic output and warnings are counted, not kept: they can
+name local files and accounts. It is not a terminal and says so.
+
+**Place.** `settings.coordinatorPresentation` is `dock` (the separate panel)
+or `chats`. With `chats`, the Chats window shows Mr. Mak as the first entry of
+the chat list, before and outside every group, and opening it puts the panel
+where chats open. There is one panel per window (`MakPanel`, mounted once by
+`VoiceDock`); its element is moved between the two places, so the draft, a
+request being sent and the voice connection carry over and nothing is sent
+twice. The entry is not a tab of `ChatTabs`: it cannot be dragged, dropped on,
+grouped, renamed, pinned or closed, and has no chat menu. The service refuses
+its name (`COORDINATOR_ENTRY`) on every chat route. Choosing a chat shows the
+chat; the close shortcut closes nothing while Mr. Mak is in view. The
+Workspace window keeps the panel.
+
+Checks: `desktop/service/test/coordinator-runtime.test.mjs`,
+`coordinator-claude.test.mjs` and `coordinator-ui.mjs`, against the stand-ins
+`test/fixtures/fake-codex-app-server.mjs` and `fake-claude-cli.mjs` (no account
+or model is used). `node desktop/service/test-coordinator.mjs
+--use-subscription` runs one small real request on Codex; add `--claude` for
+Claude Code.
+
 ## Terminal appearance
 
 Settings → Chats → Terminal appearance offers **Original CLI colors** (the default)

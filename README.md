@@ -106,6 +106,12 @@ Group headers can be dragged, collapsed, renamed and coloured. Deleting a group
 keeps its chats, including those in History. Pinned tabs stay ahead of other
 tabs. Double-click a tab, or press F2, to rename its chat.
 
+On a tall screen, the side-panel button beside **History** (or chat options **⋯** >
+**Chat list**) moves the tabs into a list on the left. The list scrolls on its own,
+cuts long names short and keeps groups, colours and drag and drop, so the chat
+keeps the full window height. Drag the panel edge to resize it; double-click the
+edge for the default width.
+
 ## On your phone
 
 Read replies, send follow-ups or images, and open Workspace reports from a mobile

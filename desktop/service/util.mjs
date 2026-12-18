@@ -33,6 +33,8 @@ export async function saveJson(file, value, { beforeReplace } = {}) {
   try { await saving; }
   finally { if (jsonSaves.get(key) === saving) jsonSaves.delete(key); }
 }
+/** Replaces a text file atomically, like saveJson. */
+export const saveText = (file, text) => writeJson(file, text);
 async function writeJson(file, data, beforeReplace) {
   await mkdir(path.dirname(file), { recursive: true });
   const temp = `${file}.${randomBytes(5).toString('hex')}.tmp`;

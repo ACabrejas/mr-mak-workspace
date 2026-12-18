@@ -5,7 +5,7 @@ import { watch } from 'node:fs';
 import { WebSocketServer, WebSocket } from 'ws';
 import { parse as parseEnv } from 'dotenv';
 import { Sessions } from './sessions.mjs';
-import { Coordinator, openChatArguments } from './coordinator.mjs';
+import { Coordinator, COORDINATOR_ENTRY, openChatArguments } from './coordinator.mjs';
 import { Files, serveFile } from './files.mjs';
 import { importFile, dragFiles, moveFile, recyclePath, MAX_FILE_BYTES } from './file-transfers.mjs';
 import { inventory } from './agents.mjs';
@@ -18,7 +18,12 @@ import { CardDocuments } from './card-documents.mjs';
 import { QuickActions } from './quick-actions.mjs';
 import { defaultVoiceStyle, voiceSession } from './voice-profile.mjs';
 import { NativeSettings } from './native-settings.mjs';
+import { NativeCapture } from './native-capture.mjs';
+import { Reviews, MAX_REVIEW_IMAGE } from './reviews.mjs';
+import { PageEdits } from './page-edit.mjs';
 import { McpInventory } from './mcp.mjs';
+import { TaskStore } from './tasks.mjs';
+import { Routines, ROUTINE_AGENTS } from './routines.mjs';
 import { body, equalSecret, json, publicError, readJson, realFile, saveJson, secret } from './util.mjs';
 import { ProjectAdapterRegistry } from './project-adapters/registry.mjs';
 import { KnowledgeManager, MarkdownKnowledgeProvider } from './knowledge/providers.mjs';
@@ -39,11 +44,12 @@ import { isThemePreference } from './appearance.mjs';
 
 const listen = server => new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', () => resolve(`http://127.0.0.1:${server.address().port}`)); });
 
-export async function createService({ repo, uiDir, stateDir, token = secret(), native = () => {}, restoreSessions = false, mcpOptions, mobileOptions }) {
+export async function createService({ repo, uiDir, stateDir, token = secret(), native = () => {}, restoreSessions = false, mcpOptions, mobileOptions, routineOptions = {}, coordinatorOptions = {} }) {
   repo = await realpath(repo);
   stateDir ||= path.join(repo, '.mrmak');
   const dictation = mobileOptions?.dictation || new MobileDictation(repo);
   const files = new Files(repo);
+  const pageEdits = new PageEdits(repo);
   const attachments = new Attachments(repo);
   const library = new ContextLibrary(repo);
   const knowledgeSources = await readJson(path.join(stateDir, 'knowledge-sources.json'), []);
@@ -60,7 +66,7 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
   const environment = parseEnv(await readFile(path.join(repo, '.env'), 'utf8').catch(() => ''));
   const settingsPath = path.join(stateDir, 'settings.json');
   const savedSettings = await readJson(settingsPath, null);
-  let settings = { defaultAgent: 'codex', defaultBypass: false, defaultEffort: defaultWorkerEffort, coordinatorModel: environment.MRMAK_COORDINATOR_MODEL?.trim() || null, terminalFontSize: 13, terminalAppearance: 'original', workspaceTheme: 'dark', coordinatorEffort: 'medium', voiceName: 'cedar', voiceStyle: defaultVoiceStyle, handoffAfter: 40, handoffAt: savedSettings?.handoffAfter === 0 ? 0 : 70, groupTabsByProject: false, projectOrder: [], systemEvents: 'compact', ...savedSettings };
+  let settings = { defaultAgent: 'codex', defaultBypass: false, defaultEffort: defaultWorkerEffort, coordinatorModel: environment.MRMAK_COORDINATOR_MODEL?.trim() || null, terminalFontSize: 13, terminalAppearance: 'original', workspaceTheme: 'dark', coordinatorEffort: 'medium', coordinatorProvider: 'codex', coordinatorClaudeModel: null, coordinatorPresentation: 'dock', voiceName: 'cedar', voiceStyle: defaultVoiceStyle, handoffAfter: 40, handoffAt: savedSettings?.handoffAfter === 0 ? 0 : 70, groupTabsByProject: false, projectOrder: [], systemEvents: 'compact', ...savedSettings };
   if (settings.groupTabsByProject === true) {
     await sessions.groupByProject(settings.projectOrder);
     settings.groupTabsByProject = false;
@@ -94,10 +100,16 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
   const send = (ws, type, value) => { if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type, ...value })); };
   const broadcast = (type, value) => { for (const ws of clients) send(ws, type, value); };
   const nativeSettings = new NativeSettings(native, value => broadcast('native-settings', value));
+  const capture = new NativeCapture(native);
   const show = (window, extra = {}) => { native({ type: 'window', action: 'show', window }); broadcast('navigate', { window, ...extra }); };
   const focus = id => { sessions.get(id); selectedId = id; settings.selectedId = id; scheduleSettings(); show('chats', { sessionId: id }); return { selectedId: id }; };
   const registry = async () => readJson(path.join(repo, 'workspace', 'workspace.json'), { entities: [] });
+  const reviews = new Reviews({ repo, registry, capture, broadcast });
   const workspace = new Workspace(repo, () => broadcast('workspace-changed', {}));
+  const tasks = new TaskStore(repo);
+  // What the voice coordinator learns about a task: never its notes, which may hold bank details.
+  const taskSummary = ({ id, title, status, due, project, needsReview, urgency, importance, assignee, error }) => ({ id, title, status, due: due || null, project: project || null, needsReview, urgency: urgency || null, importance: importance || null, assignee: assignee || null, ...(error ? { error } : {}) });
+  const routines = new Routines({ repo, stateDir, sessions, agents: () => inventory(), now: routineOptions.now, changed: () => broadcast('routines-changed', {}) });
   const cards = new CardDocuments(workspace);
   const history = query => sessions.list().filter(item => !query || `${item.name} ${item.agent} ${item.cwd} ${item.preview || ''}`.normalize('NFC').toLowerCase().includes(query.normalize('NFC').toLowerCase())).sort((a, b) => Number(b.pinned) - Number(a.pinned) || String(b.updatedAt).localeCompare(String(a.updatedAt)));
   const closeChat = async id => {
@@ -112,8 +124,9 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
     sessions.input(id, attachmentText(verified, session.agent), { coordinator, submit: false });
     return { attached: verified, submitted: false };
   };
+  const notAChat = id => { if (id === COORDINATOR_ENTRY) throw Object.assign(new Error('Mr. Mak is the coordinator, not a chat. It cannot be grouped, renamed, pinned, closed or moved.'), { status: 400 }); };
   const coordinator = await new Coordinator({
-    repo, stateDir, orientation: () => library.orientation(), settings: () => settings,
+    repo, stateDir, orientation: () => library.orientation(), settings: () => settings, ...coordinatorOptions,
     context: () => ({ repo, localDate: localDay(), selectedId, workspaceRoute, chats: sessions.active(), recentNotices: notices.slice(-5), recentRequests: [...coordinator.operations.values(), ...quick.operations.values()].sort((a, b) => a.at.localeCompare(b.at)).slice(-6).map(({ text, result, status }) => ({ text, result, status })) }),
     execute: async (name, args, operationId, requestText) => {
       const latestRequest = requestText || coordinator.operations.get(operationId)?.text || '';
@@ -157,7 +170,17 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
         case 'read_context': return knowledge.read(args.path, args.offset);
         case 'list_skills': return knowledge.skills(args.query || '');
         case 'list_mcp': return mcp.list();
-        case 'get_app_settings': return { voice: settings.voiceName, style: settings.voiceStyle, model: coordinator.model || 'Codex default', effort: settings.coordinatorEffort, billing: 'Codex subscription for the coordinator; OpenAI API for voice' };
+        case 'get_app_settings': { const status = coordinator.status(); return { voice: settings.voiceName, style: settings.voiceStyle, provider: status.provider.label, model: coordinator.model || `${status.provider.label} default`, runningModel: status.running?.model || 'not started yet', effort: settings.coordinatorEffort, billing: `${status.provider.label} sign-in for the coordinator; OpenAI API key for voice` }; }
+        case 'list_tasks': {
+          const words = String(args.query || '').toLowerCase().split(/\s+/).filter(Boolean);
+          const items = await tasks.list({ status: args.status || 'open', project: args.project || undefined });
+          return items.filter(task => words.every(word => `${task.title} ${task.source?.from || ''}`.toLowerCase().includes(word))).slice(0, 60).map(taskSummary);
+        }
+        case 'add_task': return taskSummary(await tasks.create({ title: args.title, project: args.project || null, due: args.due || null, urgency: args.urgency || null, importance: args.importance || null }, args.notes || ''));
+        case 'update_task': {
+          const fields = Object.fromEntries(['status', 'due', 'urgency', 'importance', 'project', 'title'].filter(key => args[key] !== undefined).map(key => [key, args[key] === '' ? null : args[key]]));
+          return taskSummary(await tasks.update(String(args.id || ''), { fields }));
+        }
         case 'update_voice': {
           if (typeof args.style === 'string' && args.style.trim()) settings.voiceStyle = args.style.trim().slice(0, 1800);
           if (['cedar', 'marin'].includes(args.voice)) settings.voiceName = args.voice;
@@ -178,6 +201,19 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
   coordinator.on('state', state => broadcast('coordinator-state', { state }));
   coordinator.on('result', operation => broadcast('coordinator-result', { operation }));
   coordinator.on('error-detail', error => broadcast('service-error', { error }));
+  // The coordinator's own account of its runtime, for the panel's model line and its Runtime tab.
+  // The voice frontend is another provider with its own key; it is named beside it, never mixed with it.
+  const coordinatorRuntime = () => ({ ...coordinator.status(), voice: { provider: 'OpenAI Live', model: voiceSession(settings).model } });
+  let runtimeTimer = null, runtimeSent = 0;
+  coordinator.on('runtime', () => {
+    if (runtimeTimer || closing) return;
+    runtimeTimer = setTimeout(() => {
+      runtimeTimer = null;
+      const entries = coordinator.log.filter(entry => entry.id > runtimeSent);
+      runtimeSent = coordinator.logId;
+      broadcast('coordinator-runtime', { runtime: coordinatorRuntime(), entries });
+    }, 120);
+  });
   sessions.on('session', session => { broadcast('session', { session }); integrations.publish('session', { event: session.status, session }).catch(() => {}); });
   sessions.on('screen-cleared', ({ id }) => broadcast('screen-cleared', { id }));
   sessions.on('service-error', error => broadcast('service-error', { error: publicError(error) }));
@@ -229,10 +265,33 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
           for await (const chunk of request) { length += chunk.length; if (length > MAX_IMAGE_BYTES) throw Object.assign(new Error('Choose an image smaller than 25 MB.'), { status: 413 }); chunks.push(chunk); }
           return json(response, 201, await attachments.save(Buffer.concat(chunks), decodeURIComponent(request.headers['x-file-name'] || 'Screenshot')));
         }
+        if (method === 'POST' && url.pathname === '/api/reviews/image') {
+          const chunks = []; let length = 0;
+          for await (const chunk of request) { length += chunk.length; if (length > MAX_REVIEW_IMAGE) throw Object.assign(new Error('Choose an image smaller than 25 MB.'), { status: 413 }); chunks.push(chunk); }
+          return json(response, 201, await reviews.image(url.searchParams.get('card'), url.searchParams.get('step'), url.searchParams.get('note'), Buffer.concat(chunks)));
+        }
         if (method === 'GET' && url.pathname === '/api/dictation') return json(response, 200, await dictation.status());
         if (method === 'POST' && url.pathname === '/api/transcribe') return json(response, 200, await dictation.transcribe(request, 'desktop', () => !closing));
         const data = ['POST', 'PATCH', 'PUT', 'DELETE'].includes(method) ? await body(request, url.pathname === '/api/files/markdown' ? 12 * 1024 * 1024 : url.pathname.startsWith('/api/workspace/cards') ? 2 * 1024 * 1024 : 256 * 1024) : {};
         if (method === 'POST' && url.pathname === '/api/dictation') return json(response, 200, await chooseDictation(data.provider));
+        if (method === 'GET' && url.pathname === '/api/reviews') return json(response, 200, await reviews.get(url.searchParams.get('card'), url.searchParams.get('step')));
+        if (method === 'POST' && url.pathname === '/api/reviews/notes') return json(response, 201, await reviews.add(data.card, data.step, data));
+        if (method === 'PATCH' && url.pathname === '/api/reviews/notes') return json(response, 200, await reviews.update(data.card, data.step, data.id, data));
+        if (method === 'DELETE' && url.pathname === '/api/reviews/notes') return json(response, 200, await reviews.remove(data.card, data.step, data.id));
+        if (method === 'POST' && url.pathname === '/api/reviews/clear') return json(response, 200, await reviews.clearDone(data.card, data.step));
+        if (method === 'POST' && url.pathname === '/api/reviews/send') {
+          // The open notes become one prompt: typed into the chosen chat without Enter,
+          // or, for a new chat, its first message (which a new chat sends at once).
+          const { t, ids, prompt } = await reviews.draft(data.card, data.step);
+          if (data.newChat) {
+            const session = await sessions.create({ agent: settings.defaultAgent, cwd: repo, name: `Review ${t.entity.title} ${t.tab.name}`, initialPrompt: prompt, readDir: t.dir, bypass: settings.defaultBypass });
+            await integrations.publish('session', { event: 'started', session }); focus(session.id);
+            return json(response, 200, { review: await reviews.markSent(t, ids, session.name), chat: session.name, submitted: true });
+          }
+          const session = sessions.get(String(data.sessionId || ''));
+          sessions.input(session.id, prompt, { coordinator: true, submit: false }); focus(session.id);
+          return json(response, 200, { review: await reviews.markSent(t, ids, session.name), chat: session.name, submitted: false });
+        }
         if (method === 'GET' && url.pathname === '/api/mobile') return json(response, 200, mobile.status());
         if (method === 'GET' && url.pathname === '/api/mobile/check') return json(response, 200, await mobile.transport.probe());
         if (method === 'POST' && url.pathname === '/api/mobile/enable') return json(response, 200, await mobile.enable());
@@ -242,9 +301,16 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
         if (method === 'POST' && url.pathname === '/api/mobile/revoke') return json(response, 200, await mobile.revoke(data.id));
         if (method === 'GET' && url.pathname === '/api/bootstrap') {
           const keys = parseEnv(await readFile(path.join(repo, '.env'), 'utf8').catch(() => ''));
-          return json(response, 200, { repo, contentBase: `${files.origin}/view/${files.repoGrant}`, agents: inventory(), sessions: sessions.list(), settings, selectedId, notices, coordinator: coordinator.state, voice: { configured: !!(keys.OPENAI_API_KEY || keys.OPENAI_KEY || process.env.OPENAI_API_KEY), owner: voiceOwner }, voiceHistory, operations: [...coordinator.operations.values(), ...quick.operations.values()].sort((a, b) => a.at.localeCompare(b.at)).slice(-30) });
+          return json(response, 200, { repo, contentBase: `${files.origin}/view/${files.repoGrant}`, agents: inventory(), sessions: sessions.list(), settings, selectedId, notices, coordinator: coordinator.state, coordinatorRuntime: { status: coordinatorRuntime(), log: coordinator.log }, voice: { configured: !!(keys.OPENAI_API_KEY || keys.OPENAI_KEY || process.env.OPENAI_API_KEY), owner: voiceOwner }, voiceHistory, operations: [...coordinator.operations.values(), ...quick.operations.values()].sort((a, b) => a.at.localeCompare(b.at)).slice(-30) });
         }
         if (method === 'GET' && url.pathname === '/api/workspace') return json(response, 200, await registry());
+        if (method === 'GET' && url.pathname === '/api/tasks') return json(response, 200, { tasks: await tasks.list({ status: url.searchParams.get('status') || 'all' }), settings: await tasks.settings(), projects: await tasks.projects() });
+        if (method === 'POST' && url.pathname === '/api/tasks') return json(response, 201, await tasks.create(data.fields || {}, data.body || ''));
+        if (method === 'PATCH' && url.pathname === '/api/tasks') return json(response, 200, await tasks.update(data.id, { fields: data.fields || {}, body: data.body, revision: data.revision }));
+        if (method === 'GET' && url.pathname === '/api/routines') return json(response, 200, { routines: await routines.list(), agents: inventory().filter(agent => ROUTINE_AGENTS.includes(agent.id)).map(({ id, label, available }) => ({ id, label, available })), repo, defaultAgent: settings.defaultAgent });
+        if (method === 'POST' && url.pathname === '/api/routines') return json(response, 201, await routines.create(data.fields || {}, data.instructions));
+        if (method === 'PATCH' && url.pathname === '/api/routines') return json(response, 200, await routines.update(data.id, { fields: data.fields, instructions: data.instructions, revision: data.revision, enabled: data.enabled, bypass: data.bypass }));
+        if (method === 'POST' && url.pathname === '/api/routines/run') return json(response, 200, await routines.runNow(data.id));
         if (method === 'POST' && url.pathname === '/api/workspace/cards') return json(response, 201, await cards.create(data));
         const cardDocument = /^\/api\/workspace\/cards\/([^/]+)\/(\d+)$/.exec(url.pathname);
         if (cardDocument && method === 'GET') return json(response, 200, await cards.read(decodeURIComponent(cardDocument[1]), Number(cardDocument[2])));
@@ -322,6 +388,16 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
           const preview = await files.saveMarkdown(data); await integrations.publish('artifact', { kind: 'updated', path: preview.path, name: preview.name }); broadcast('workspace-changed', {});
           return json(response, 200, preview);
         }
+        // Text edited in place on a page built from fragments (page-edit.mjs).
+        if (method === 'POST' && url.pathname === '/api/page-edit/open') return json(response, 200, await pageEdits.open(data));
+        if (method === 'POST' && (url.pathname === '/api/page-edit/save' || url.pathname === '/api/page-edit/undo')) {
+          const result = url.pathname.endsWith('/save') ? await pageEdits.save(data) : await pageEdits.undo(data);
+          if (result.shift) {
+            const source = path.join(repo, result.source || data.source);
+            await integrations.publish('artifact', { kind: 'updated', path: source, name: path.basename(source) }); broadcast('workspace-changed', {});
+          }
+          return json(response, 200, result);
+        }
         if (method === 'POST' && url.pathname === '/api/settings') {
           if (inventory().some(item => item.id === data.defaultAgent)) settings.defaultAgent = data.defaultAgent;
           if (typeof data.defaultBypass === 'boolean') settings.defaultBypass = data.defaultBypass;
@@ -335,14 +411,19 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
           if (isThemePreference(data.workspaceTheme)) settings.workspaceTheme = data.workspaceTheme;
           if (isThemePreference(data.chatTheme)) settings.chatTheme = data.chatTheme;
           if (['medium', 'high'].includes(data.coordinatorEffort)) settings.coordinatorEffort = data.coordinatorEffort;
+          // Where Mr. Mak shows in the Chats window: its own panel, or the first entry of the chat list.
+          if (['dock', 'chats'].includes(data.coordinatorPresentation)) settings.coordinatorPresentation = data.coordinatorPresentation;
           if (['cedar', 'marin'].includes(data.voiceName)) settings.voiceName = data.voiceName;
           if (data.groupColors && typeof data.groupColors === 'object' && !Array.isArray(data.groupColors)) settings.groupColors = Object.fromEntries(Object.entries(data.groupColors).filter(([name, value]) => name.length <= 60 && typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)).slice(0, 200).map(([name, value]) => [name, value.toLowerCase()]));
           if (Array.isArray(data.collapsedGroups)) settings.collapsedGroups = [...new Set(data.collapsedGroups.filter(item => typeof item === 'string' && item.length <= 60))].slice(0, 200);
-          await saveSettings(); broadcast('settings', { settings }); return json(response, 200, settings);
+          // Chat tabs along the top, or as a list in a resizable left panel of the Chats window.
+          if (['top', 'side'].includes(data.chatTabsLayout)) settings.chatTabsLayout = data.chatTabsLayout;
+          if (Number.isInteger(data.chatSidebarWidth) && data.chatSidebarWidth >= 140 && data.chatSidebarWidth <= 640) settings.chatSidebarWidth = data.chatSidebarWidth;
+          await saveSettings(); broadcast('settings', { settings }); coordinator.emit('runtime'); return json(response, 200, settings);
         }
         if (method === 'POST' && url.pathname === '/api/sessions') { const session = await sessions.create({ ...data, bypass: data.bypass ?? settings.defaultBypass, effort: data.effort ?? settings.defaultEffort }); await integrations.publish('session', { event: 'started', session }); focus(session.id); return json(response, 201, session); }
         if (method === 'POST' && url.pathname === '/api/groups/by-project') return json(response, 200, await sessions.toggleProjectGroups());
-        if (method === 'POST' && url.pathname === '/api/groups/move') return json(response, 200, await sessions.moveGroup(data.group, data.pinned, data.targetId, data.position));
+        if (method === 'POST' && url.pathname === '/api/groups/move') { notAChat(data.targetId); return json(response, 200, await sessions.moveGroup(data.group, data.pinned, data.targetId, data.position)); }
         if (method === 'POST' && url.pathname === '/api/groups/rename') {
           // A renamed group keeps its color and collapsed state; merging into an
           // existing group keeps that group's.
@@ -371,6 +452,7 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
         const sessionRoute = /^\/api\/sessions\/([\w-]+)(?:\/(\w+))?$/.exec(url.pathname);
         if (sessionRoute) {
           const [, id, action] = sessionRoute;
+          notAChat(id);
           if (method === 'GET' && action === 'screen') return json(response, 200, await sessions.read(id));
           if (method === 'GET' && action === 'messages') {
             const session = sessions.get(id);
@@ -424,6 +506,31 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
         }
         if (method === 'POST' && url.pathname === '/api/coordinator') return json(response, 200, await askMak(data));
         if (method === 'POST' && url.pathname === '/api/coordinator/prepare') { await coordinator.start(); return json(response, 200, { ready: true, model: coordinator.model }); }
+        if (method === 'GET' && url.pathname === '/api/coordinator/runtime') return json(response, 200, { status: coordinatorRuntime(), log: coordinator.log });
+        // The models come from Codex itself, for the account that is signed in. Listing starts the Codex process, not a conversation.
+        if (method === 'GET' && url.pathname === '/api/coordinator/models') {
+          const provider = url.searchParams.get('provider') || coordinator.chosen;
+          coordinator.checkProvider(provider);
+          return json(response, 200, { provider, models: await coordinator.models({ provider, refresh: url.searchParams.get('refresh') === '1' }), status: coordinatorRuntime() });
+        }
+        if (method === 'POST' && url.pathname === '/api/coordinator/provider') {
+          // Which program runs the coordinator: Codex or Claude Code, each on its own sign-in. The next request goes to
+          // the one chosen, in a new conversation; a request that is running finishes where it started.
+          coordinator.checkProvider(data.provider);
+          settings.coordinatorProvider = data.provider;
+          await saveSettings(); broadcast('settings', { settings }); coordinator.emit('runtime');
+          return json(response, 200, coordinatorRuntime());
+        }
+        if (method === 'POST' && url.pathname === '/api/coordinator/model') {
+          // Saved only once the provider's own list confirms it, and for that provider only. It applies to the next
+          // request Mr. Mak starts; a running one is left alone.
+          const provider = data.provider ?? coordinator.chosen, model = data.model == null || data.model === '' ? null : data.model, effort = data.effort ?? settings.coordinatorEffort ?? 'medium';
+          await coordinator.checkChoice({ provider, model, effort });
+          if (provider === 'claude') settings.coordinatorClaudeModel = model; else settings.coordinatorModel = model;
+          settings.coordinatorEffort = effort;
+          await saveSettings(); broadcast('settings', { settings }); coordinator.emit('runtime');
+          return json(response, 200, coordinatorRuntime());
+        }
         if (method === 'POST' && url.pathname === '/api/live/transcript') {
           if (typeof data.id !== 'string' || data.id.length > 200 || !Array.isArray(data.captions)) throw new Error('A voice session and captions are required.');
           const captions = data.captions.slice(-50).filter(item => ['user', 'assistant'].includes(item.role) && typeof item.text === 'string').map(item => ({ role: item.role, text: item.text.slice(0, 1000), start: Number(item.start) || 0, end: Number(item.end) || 0 }));
@@ -469,7 +576,7 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
   });
   const origin = await listen(server);
   files.uiOrigin = origin;
-  mobile = await new MobileGateway({ ...mobileOptions, transcripts, readAloud, dictation, chooseDictation, repo, uiDir, stateDir, sessions, attachments, closeChat, settings: () => settings, changed: state => broadcast('mobile-state', { mobile: state }) }).init();
+  mobile = await new MobileGateway({ ...mobileOptions, transcripts, readAloud, dictation, chooseDictation, repo, uiDir, stateDir, sessions, attachments, closeChat, tasks, settings: () => settings, changed: state => broadcast('mobile-state', { mobile: state }) }).init();
   const wss = new WebSocketServer({ noServer: true, maxPayload: 128 * 1024 });
   server.on('upgrade', (request, socket, head) => {
     const url = new URL(request.url, origin);
@@ -493,7 +600,12 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
           if (ws.sessionId === message.id) send(ws, 'snapshot', snapshot);
         } else if (message.type === 'input') sessions.input(message.id, message.data);
         else if (message.type === 'resize') sessions.resize(message.id, message.cols, message.rows);
-        else if (message.type === 'selected') { sessions.get(message.id); selectedId = message.id; settings.selectedId = selectedId; scheduleSettings(); }
+        else if (message.type === 'selected') {
+          sessions.get(message.id); selectedId = message.id; settings.selectedId = selectedId; scheduleSettings();
+          // The other window (the Workspace's review panel, Talk to Mak) follows the Chats window's
+          // choice. Not echoed to the sender: a late echo would undo a quicker second click.
+          for (const client of clients) if (client !== ws) send(client, 'selection', { selectedId });
+        }
         else if (message.type === 'seen' && ws.surface === 'chats' && ws.sessionId === message.id && selectedId === message.id) sessions.seen(message.id, message.completionVersion);
         else if (message.type === 'workspace-route') { workspaceRoute = String(message.route || '').slice(0, 500); settings.workspaceRoute = workspaceRoute; scheduleSettings(); }
         else if (message.type === 'ping') send(ws, 'pong', {});
@@ -504,14 +616,18 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
   });
   let watcher;
   try { watcher = watch(path.join(repo, 'workspace', 'workspace.json'), () => broadcast('workspace-changed', {})); watcher.on('error', () => {}); } catch { /* Registry may be created after first setup. */ }
+  // Task files change from the app, from agents and from scheduled routines alike.
+  const taskWatcher = tasks.watch(() => { broadcast('tasks-changed', {}); mobile?.broadcast({ type: 'tasks-changed' }); }).catch(() => null);
+  const routineWatcher = routines.watch(() => broadcast('routines-changed', {})).catch(() => null);
+  if (routineOptions.start !== false) routines.start();
   const restoreTimer = restoreSessions ? setTimeout(() => sessions.restore().catch(error => sessions.emit('service-error', error)), 100) : null;
   return {
-    origin, contentOrigin: files.origin, token, sessions, coordinator, quick, workspace, cards, files, projects, knowledge, integrations, mobile,
+    origin, contentOrigin: files.origin, token, capture, sessions, coordinator, quick, workspace, cards, files, projects, knowledge, integrations, mobile,
     urls: { workspace: `${origin}/?desktop=1&surface=workspace&token=${token}`, chats: `${origin}/?desktop=1&surface=chats&token=${token}` },
-      nativeMessage: event => nativeSettings.receive(event),
+      nativeMessage: event => capture.receive(event) || nativeSettings.receive(event),
       async close() {
-        if (closing) return; closing = true; mcp.close(); nativeSettings.close(); await files.writes.catch(() => {});
-      watcher?.close(); clearTimeout(restoreTimer); coordinator.close(); clearTimeout(settingsTimer); await saveSettings(); await transcriptSave; await quick.saves; await workspace.writes;
+        if (closing) return; closing = true; mcp.close(); nativeSettings.close(); capture.close(); reviews.close(); await files.writes.catch(() => {});
+      watcher?.close(); (await taskWatcher)?.close(); await tasks.writes.catch(() => {}); routines.close(); (await routineWatcher)?.close(); await routines.writes.catch(() => {}); clearTimeout(restoreTimer); clearTimeout(runtimeTimer); coordinator.close(); clearTimeout(settingsTimer); await saveSettings(); await transcriptSave; await quick.saves; await workspace.writes;
       dictation.close(); await mobile.close();
       for (const ws of wss.clients) ws.terminate();
       wss.close(); await sessions.close();

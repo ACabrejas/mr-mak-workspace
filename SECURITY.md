@@ -38,6 +38,17 @@ the shared `workspace/_shared/report.css`, `report.js` and `examples.css` remain
 available. Bundle dependencies locally. Remote scripts, fonts and background
 network requests are blocked. User-opened web links still leave the report.
 
+This Workspace adds two local exceptions for desktop reports in the repository.
+The shared 3D model viewer, `workspace/_shared/viewer3d/`, is available to every
+report, and its decoders may run as blob workers and WebAssembly; a blob worker
+keeps the report's policy, and a worker from a file or a service worker stays
+blocked. A card that shows a project's own files in place, such as a project
+wiki, names those folders in `report-access.json` beside its pages:
+`{"read": ["projects/<project>/"]}`. They serve pictures, video, models and data
+to that report only, never pages or scripts, hidden or private parts, folders
+under `workspace/` or links that leave the repository. Phones keep the card
+folder only.
+
 The desktop window credential stays in memory and is provided again by the
 native shell when the window reloads. It is removed from the URL and is not saved
 in browser storage. This reduces persistence; it does not make same-user code

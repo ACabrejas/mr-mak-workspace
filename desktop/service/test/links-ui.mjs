@@ -17,11 +17,13 @@ const probe = `<pre id="probe"></pre><script>(async () => {
   const storage = () => { try { localStorage.setItem('probe', '1'); return 'available'; } catch { return 'blocked'; } };
   const worker = () => new Promise(resolve => { try { const item = new Worker('worker.js'); item.onmessage = () => resolve('started'); item.onerror = () => resolve('blocked'); setTimeout(() => resolve('blocked'), 1500); } catch { resolve('blocked'); } });
   const serviceWorker = async () => { try { await navigator.serviceWorker.register('worker.js'); return 'registered'; } catch { return 'blocked'; } };
+  // The 3D viewer's decoders run as blob workers, which keep the report's policy.
+  const blobWorker = () => new Promise(resolve => { try { const code = "fetch('https://browser-check.example/collect?blob-worker').then(() => postMessage('reached'), () => postMessage('blocked'))"; const item = new Worker(URL.createObjectURL(new Blob([code], { type: 'text/javascript' }))); item.onmessage = event => resolve(event.data); item.onerror = () => resolve('not started'); setTimeout(() => resolve('timeout'), 1500); } catch { resolve('not started'); } });
   document.getElementById('probe').textContent = JSON.stringify({
     own: await read('data.json'), otherReport: await read('../other/data.json'), context: await read('../../context/goals.md'),
     repositoryRoot: await read('/view/' + location.pathname.split('/')[2] + '/README.md'),
     externalFetch: await read('https://browser-check.example/collect?fetch'), externalImage: await image('https://browser-check.example/collect?image'),
-    origin: self.origin, storage: storage(), worker: await worker(), serviceWorker: await serviceWorker(), app: (() => { try { return parent.document ? 'readable' : 'blocked'; } catch { return 'blocked'; } })(),
+    origin: self.origin, storage: storage(), worker: await worker(), serviceWorker: await serviceWorker(), blobWorker: await blobWorker(), app: (() => { try { return parent.document ? 'readable' : 'blocked'; } catch { return 'blocked'; } })(),
   });
 })();</script>`;
 await mkdir(path.join(repo, 'workspace/other'), { recursive: true }); await mkdir(path.join(repo, 'context'), { recursive: true });
@@ -63,7 +65,7 @@ try {
   assert.equal(await page.evaluate(() => window.__MRMAK_BOOTSTRAP_TOKEN__), undefined);
   assert.equal(new URL(page.url()).searchParams.get('token'), null);
   const probed = JSON.parse(await frame.locator('#probe').textContent());
-  assert.deepEqual({ ...probed, origin: undefined }, { own: 'own-report-data', otherReport: 'blocked', context: 'blocked', repositoryRoot: 'blocked', externalFetch: 'blocked', externalImage: 'blocked', origin: undefined, storage: 'available', worker: 'blocked', serviceWorker: 'blocked', app: 'blocked' });
+  assert.deepEqual({ ...probed, origin: undefined }, { own: 'own-report-data', otherReport: 'blocked', context: 'blocked', repositoryRoot: 'blocked', externalFetch: 'blocked', externalImage: 'blocked', origin: undefined, storage: 'available', worker: 'blocked', serviceWorker: 'blocked', blobWorker: 'blocked', app: 'blocked' });
   assert.match(probed.origin, /^http:\/\/127\.0\.0\.1:\d+$/); assert.notEqual(probed.origin, new URL(page.url()).origin); assert.notEqual(probed.origin, service.files.origin);
   assert.deepEqual(collected, []);
   assert.ok(!(await page.locator('iframe.report-frame').getAttribute('sandbox')).includes('allow-top-navigation'));

@@ -39,6 +39,15 @@ html[data-workspace-theme] .mak-markdown :is(pre,code,th){background:var(--surfa
 html[data-workspace-theme] .mak-markdown pre code{background:none}
 html[data-workspace-theme] .mak-markdown :is(td,hr){border-color:var(--hairline-strong)}
 html[data-workspace-theme] .mak-markdown blockquote{color:var(--text-dim);background:var(--pink-dim);border-color:var(--pink)}
+html[data-workspace-theme] .mak-markdown.inline-edit [data-md-block]:not(.md-editing):hover{background:var(--pink-dim);box-shadow:0 0 0 4px var(--pink-dim)}
+html[data-workspace-theme] .mak-markdown .md-editing{outline-color:color-mix(in srgb,var(--pink) 50%,transparent);background:var(--pink-dim);box-shadow:0 0 0 5px var(--pink-dim);caret-color:var(--pink)}
+html[data-workspace-theme] .md-edit-toolbar{background:var(--surface-solid);border-color:var(--hairline-strong);color:var(--text-dim);box-shadow:var(--shadow-2)}
+html[data-workspace-theme] .md-edit-toolbar button:hover,html[data-workspace-theme] .md-edit-toolbar button:focus-visible{background:var(--surface-2);color:var(--text-bright)}
+html[data-workspace-theme] .md-edit-toolbar small{color:var(--text-muted);border-color:var(--hairline-strong)}
+html[data-workspace-theme] .md-edit-toolbar input{background:var(--surface-solid);color:var(--text);border-color:var(--hairline-strong)}
+html[data-workspace-theme] .page-edit-status{background:var(--surface-solid);border-color:var(--hairline-strong);color:var(--text-dim);box-shadow:var(--shadow-2)}
+html[data-workspace-theme] .page-edit-status button:hover,html[data-workspace-theme] .page-edit-status button:focus-visible{background:var(--surface-2);color:var(--text-bright)}
+html[data-workspace-theme] .page-edit-status.error{border-color:var(--pink);color:var(--pink)}
 html[data-workspace-theme] .report-loading,html[data-workspace-theme] .report-error,
 html[data-workspace-theme] .document-status{color:var(--text-dim)}
 html[data-workspace-theme] .report-error-actions button{background:var(--surface-2);color:var(--text);border-color:var(--hairline-strong)}

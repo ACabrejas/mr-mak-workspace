@@ -45,6 +45,9 @@ export interface WorkspaceEntity {
   pinned?: boolean
   /** Starter examples remain visible until explicitly archived. */
   sample?: boolean
+  /** Task routing: the area its tasks belong to and words or sender domains that point to it. */
+  area?: string
+  matchHints?: string[]
 }
 
 export interface WorkspaceState {

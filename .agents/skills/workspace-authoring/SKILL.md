@@ -33,6 +33,18 @@ Use local output paths, meaningful alt text and lazy loading. Keep motion
 studies playable with native video controls. Wide tables must scroll within
 the report. Never cover the document close button with the Files rail.
 
+A desktop report reads only its own card folder and `workspace/_shared/`, so keep
+its pictures, video and data there. A report that shows a project's own files in
+place, such as a project wiki, names those folders in `report-access.json` beside
+its pages, `{"read": ["projects/<project>/"]}`: they serve pictures, video, models
+and data, never pages or scripts. Name only the folders the report shows.
+
+Show 3D models (GLB or glTF; FBX, OBJ and .blend once prepared) with the shared
+model viewer in `workspace/_shared/viewer3d/`: one view with thumbnails to switch
+models, looks, compare and full window. Its README gives the shelf format and
+`scripts/models3d/prepare_models.py`, which makes compressed web copies and
+thumbnails with Blender. Keep prepared files out of Git and rebuild them with it.
+
 Update `workspace/workspace.json` with a stable ID, category, folder, readable
 title, creation date, last updated date and steps. `sample: true` is reserved for
 starter examples; ordinary work uses normal archiving behavior.

@@ -3,7 +3,7 @@ import http from 'node:http';
 import { readdir, readFile, stat, realpath, mkdir, writeFile, rename, unlink } from 'node:fs/promises';
 import { createHash, randomUUID } from 'node:crypto';
 import path from 'node:path';
-import { expandHome, json, publicError, realFile, secret, within } from './util.mjs';
+import { expandHome, json, publicError, realFile, secret, sleep, within } from './util.mjs';
 import { isMacOS } from './platform.mjs';
 import { serveReport } from './report-chrome.mjs';
 
@@ -20,7 +20,11 @@ if (isMacOS) Object.assign(mime, { '.mov': 'video/quicktime', '.heic': 'image/he
 const textExtensions = new Set(['.txt', '.md', '.json', '.js', '.mjs', '.ts', '.tsx', '.jsx', '.css', '.py', '.rs', '.toml', '.yaml', '.yml', '.csv', '.log', '.xml', '.ini', '.ps1', '.cmd', '.sh', '.gitignore']);
 const secretPart = value => value.startsWith('.') || /^(node_modules|target|oauth_.*\.json|.*_secret.*\.json|tokens?\.json|auth\.json)$/i.test(value);
 const SCOPED_GRANT_MS = 12 * 60 * 60 * 1000;
-const sharedReportFile = relative => /^workspace\/_shared\/(report\.(css|js)|examples\.css)$/.test(relative);
+// The shared 3D model viewer (workspace/_shared/viewer3d/) is a report library like report.js.
+const sharedReportFile = relative => /^workspace\/_shared\/(report\.(css|js)|examples\.css|viewer3d\/.+)$/.test(relative);
+// A card may name folders of the repository its report shows files from (a project wiki's
+// pictures and models), in report-access.json beside its pages: {"read": ["projects/<project>/"]}.
+const REPORT_ACCESS = 'report-access.json';
 const encodePath = relative => relative.split('/').map(encodeURIComponent).join('/');
 
 export async function serveFile(request, response, file, info, headers = {}) {
@@ -89,6 +93,28 @@ export class Files {
   async close() {
     for (const token of [...this.sites.keys()]) this.dropScoped(token);
   }
+  // The folders a card's report may also read, from its report-access.json: folders of the
+  // repository outside workspace/, with no hidden or private part. Other entries are ignored.
+  async reportReads(grant) {
+    if (grant.root !== this.repo || !/^workspace\/[^/]+\/$/.test(grant.prefix)) return [];
+    const file = path.join(this.repo, grant.prefix, REPORT_ACCESS);
+    let info;
+    try { info = await stat(file); } catch { return []; }
+    if (grant.access?.mtime === info.mtimeMs) return grant.access.reads;
+    let reads = [];
+    try {
+      const listed = JSON.parse(await readFile(file, 'utf8'))?.read;
+      reads = (Array.isArray(listed) ? listed : []).slice(0, 20).flatMap(entry => {
+        if (typeof entry !== 'string' || /^[\\/]/.test(entry)) return [];
+        const parts = entry.replaceAll('\\', '/').split('/').filter(part => part && part !== '.'), folder = `${parts.join('/')}/`;
+        const allowed = parts.length && parts[0] !== 'workspace' && !parts.some(part => part === '..' || part.includes(':') || secretPart(part))
+          && within(this.repo, path.resolve(this.repo, folder));
+        return allowed ? [folder] : [];
+      });
+    } catch { reads = []; }
+    grant.access = { mtime: info.mtimeMs, reads };
+    return reads;
+  }
   grant(root) {
     for (const [token, value] of this.grants) if (value === root) return token;
     const token = secret(); this.grants.set(token, root); return token;
@@ -149,8 +175,13 @@ export class Files {
       const temp = path.join(path.dirname(actual), `.${path.basename(actual)}.${id}.tmp`);
       try {
         await writeFile(temp, text, { flag: 'wx' });
-        if (createHash('sha256').update(await readFile(actual)).digest('hex') !== revision) throw Object.assign(new Error('This file changed while saving. Your draft is kept; reopen the file to compare.'), { status: 409 });
-        await rename(temp, actual);
+        // Windows can briefly deny replacement while a reader or scanner holds the
+        // file (quick inline edits save often); recheck the revision and retry.
+        for (let attempt = 0; ; attempt++) {
+          if (createHash('sha256').update(await readFile(actual)).digest('hex') !== revision) throw Object.assign(new Error('This file changed while saving. Your draft is kept; reopen the file to compare.'), { status: 409 });
+          try { await rename(temp, actual); break; }
+          catch (error) { if (!['EPERM', 'EACCES', 'EBUSY'].includes(error.code) || attempt >= 5) throw error; await sleep(50 * 2 ** attempt); }
+        }
       } finally { await unlink(temp).catch(() => {}); }
       return this.preview(actual);
     });
@@ -178,7 +209,14 @@ export class Files {
         fileRoot = path.dirname(path.resolve(root, scoped.prefix)); filePath = path.basename(scoped.prefix);
       } else if (root === this.repo && sharedReportFile(relative)) {
         fileRoot = path.join(root, 'workspace/_shared'); filePath = relative.slice('workspace/_shared/'.length);
-      } else throw Object.assign(new Error('This file is outside the selected report.'), { status: 403 });
+      } else {
+        // A folder the card names in report-access.json: files to show, never pages, and only
+        // where it stays inside the repository.
+        const read = (await this.reportReads(scoped)).find(folder => relative.startsWith(folder));
+        if (!read || /\.html?$/i.test(relative)) throw Object.assign(new Error('This file is outside the selected report.'), { status: 403 });
+        fileRoot = path.resolve(root, read); filePath = relative.slice(read.length);
+        if (!within(await realpath(root), await realpath(fileRoot))) throw Object.assign(new Error('Link leaves this location'), { status: 403 });
+      }
     }
     // Resolve links against the allowed folder, not the repository root.
     const { file, info } = await realFile(fileRoot, filePath);
@@ -202,9 +240,14 @@ export class Files {
     }
     if (document) {
       const base = `${url.origin}/view/${match[1]}/`, own = base + encodePath(scoped.prefix);
-      const shared = root === this.repo ? ` ${base}workspace/_shared/` : '';
+      const repo = root === this.repo, shared = repo ? ` ${base}workspace/_shared/` : '';
       const origin = html ? ' allow-same-origin' : '';
-      headers['Content-Security-Policy'] = `sandbox allow-scripts${origin} allow-forms allow-popups allow-downloads; default-src 'none'; script-src 'unsafe-inline' ${own}${shared}; style-src 'unsafe-inline' ${own}${shared}; img-src data: blob: ${own}${shared}; media-src blob: ${own}; font-src data: ${own}${shared}; connect-src ${own}; frame-src ${own}; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors ${this.uiOrigin} ${url.origin}`;
+      // The folders the card names, and the 3D viewer: its decoders as blob workers and
+      // WebAssembly, which follow this policy (a worker from a file or a service worker stays
+      // blocked), and a model's own textures, read from the page's blob and data addresses.
+      const reads = (await this.reportReads(scoped)).map(folder => ` ${base}${encodePath(folder)}`).join('');
+      const viewer = repo ? ` ${base}workspace/_shared/viewer3d/ blob: data:` : '', wasm = repo ? " 'wasm-unsafe-eval'" : '';
+      headers['Content-Security-Policy'] = `sandbox allow-scripts${origin} allow-forms allow-popups allow-downloads; default-src 'none'; script-src 'unsafe-inline'${wasm} ${own}${shared}; style-src 'unsafe-inline' ${own}${shared}; img-src data: blob: ${own}${shared}${reads}; media-src blob: ${own}${reads}; font-src data: ${own}${shared}; connect-src ${own}${viewer}${reads}; frame-src ${own}; worker-src ${repo ? 'blob:' : "'none'"}; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors ${this.uiOrigin} ${url.origin}`;
       // A port can return in a later session for another folder; start each folder with empty storage.
       const site = siteToken && this.sites.get(siteToken);
       if (site?.fresh) { site.fresh = false; headers['Clear-Site-Data'] = '"storage"'; }
