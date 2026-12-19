@@ -4,7 +4,7 @@ import { api, reportError } from './client'
 import { chatActivityLabel } from './chatActivity'
 import { Icon } from './Icons'
 import SessionLogo from './SessionLogo'
-import { groupedChats, tabColors, type TabGroup } from './chatOrder'
+import { groupedChats, projectKey, projectName, tabColors, type TabGroup } from './chatOrder'
 
 /** A drag carries one tab, or a whole group when it starts on the group's chip. */
 type Drag = { id: string; group?: string; pinned: boolean; startX: number; startY: number; moving: boolean }
@@ -77,7 +77,7 @@ export default function ChatTabs({ items, selectedId, agents, groups, collapsed,
     const point = document.elementFromPoint(event.clientX, event.clientY)
     const element = point?.closest<HTMLElement>('[data-chat-tab]')
     const item = items.find(item => item.id === element?.dataset.chatTab)
-    const side = (box: HTMLElement) => { const rect = box.getBoundingClientRect(); return event.clientX >= rect.left + rect.width / 2 ? 'after' : 'before' }
+    const side = (box: HTMLElement) => { const rect = box.getBoundingClientRect(); return event.clientY >= rect.top + rect.height / 2 ? 'after' : 'before' }
     let next: Drop | null = null
     if (current.group) {
       // A group lands beside an ungrouped tab or beside another whole group.
@@ -86,8 +86,7 @@ export default function ChatTabs({ items, selectedId, agents, groups, collapsed,
       if (box && other) next = { beside: other.name!, pinned: other.pinned, targetId: other.items[0].id, position: side(box) }
       else if (!box && element && item && !item.group && item.pinned === current.pinned) next = { id: item.id, position: side(element) }
     } else if (element && item && item.id !== current.id && item.pinned === current.pinned) {
-      const rect = element.getBoundingClientRect()
-      next = { id: item.id, position: event.clientX >= rect.left + rect.width / 2 ? 'after' : 'before' }
+      next = { id: item.id, position: side(element) }
     } else {
       // A group header, or a collapsed group, accepts the tab as its newest member.
       const name = point?.closest<HTMLElement>('[data-chat-group]')?.dataset.chatGroup
@@ -108,11 +107,12 @@ export default function ChatTabs({ items, selectedId, agents, groups, collapsed,
     else if ('id' in destination) api(`/sessions/${current.id}/reorder`, { targetId: destination.id, position: destination.position }).catch(reportError)
   }
   function shiftGroup(event: React.KeyboardEvent<HTMLButtonElement>, group: TabGroup) {
-    if (!event.altKey || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return
+    if (!event.altKey || !['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return
     event.preventDefault()
     const siblings = grouped.filter(item => item.pinned === group.pinned)
-    const next = siblings[siblings.indexOf(group) + (event.key === 'ArrowLeft' ? -1 : 1)]
-    if (next) api('/groups/move', { group: group.name, pinned: group.pinned, targetId: next.items[0].id, position: event.key === 'ArrowLeft' ? 'before' : 'after' }).catch(reportError)
+    const previous = event.key === 'ArrowUp' || event.key === 'ArrowLeft'
+    const next = siblings[siblings.indexOf(group) + (previous ? -1 : 1)]
+    if (next) api('/groups/move', { group: group.name, pinned: group.pinned, targetId: next.items[0].id, position: previous ? 'before' : 'after' }).catch(reportError)
   }
   const dragged = dragging?.group ? undefined : items.find(item => item.id === dragging?.id)
   const draggedGroup = dragging?.group ? grouped.find(group => group.name === dragging.group && group.pinned === dragging.pinned) : undefined
@@ -128,9 +128,28 @@ export default function ChatTabs({ items, selectedId, agents, groups, collapsed,
   // Reorders arrive one tab at a time, so a group can be split for a moment; a
   // second run of the same group needs its own key or React leaves a stale copy.
   const runs = new Map<string, number>()
-  return <div className={`chat-tabs ${dragging ? 'is-reordering' : ''}`} role="tablist" aria-label="Agent chats">
+  const projects = new Map<string, ChatSession[]>()
+  for (const group of grouped) {
+    if (group.name) continue
+    for (const item of group.items) {
+      const key = `${item.pinned}:${projectKey(item.cwd)}`
+      const project = projects.get(key)
+      if (project) project.push(item)
+      else projects.set(key, [item])
+    }
+  }
+  return <div className={`chat-tabs ${dragging ? 'is-reordering' : ''}`} role="tablist" aria-orientation="vertical" aria-label="Agent chats">
     {grouped.map(group => {
-      if (!group.name) return group.items.map(renderTab)
+      if (!group.name) {
+        const item = group.items[0]
+        const key = `${item.pinned}:${projectKey(item.cwd)}`
+        const project = projects.get(key)
+        if (project?.[0] !== item) return null
+        return <div key={`project:${key}`} className="chat-project">
+          <div className="chat-project-name" title={item.cwd}><Icon name="folder" size={13} /><span>{projectName(item.cwd)}</span></div>
+          {project.map(renderTab)}
+        </div>
+      }
       const key = `group:${group.pinned}:${group.name}`, run = (runs.get(key) || 0) + 1
       runs.set(key, run)
       const folded = collapsed.includes(group.name)

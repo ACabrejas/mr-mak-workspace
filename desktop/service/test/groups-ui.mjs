@@ -42,13 +42,14 @@ try {
   await page.goto(service.urls.chats);
   await page.locator('.chat-tab-group').nth(1).waitFor();
   assert.deepEqual(await names(), ['Director', 'Network', 'Animator', 'Combat']);
+  await expect(page.getByRole('complementary', { name: 'Conversations' }).locator('.chat-project')).toContainText(path.basename(repo));
   assert.deepEqual(await page.locator('.chat-group-chip .chip-name').allTextContents(), ['ThugLife', 'Dungeon']);
   assert.deepEqual(await page.locator('.chat-group-chip small').allTextContents(), ['2', '1']);
 
   // Existing project-group keyboard controls now move native named groups.
-  await chip('ThugLife').focus(); await page.keyboard.press('Alt+ArrowRight');
+  await chip('ThugLife').focus(); await page.keyboard.press('Alt+ArrowDown');
   await expect.poll(names).toEqual(['Animator', 'Director', 'Network', 'Combat']);
-  await chip('ThugLife').focus(); await page.keyboard.press('Alt+ArrowLeft');
+  await chip('ThugLife').focus(); await page.keyboard.press('Alt+ArrowUp');
   await expect.poll(names).toEqual(['Director', 'Network', 'Animator', 'Combat']);
 
   // Collapse hides every member except the selected one, and the choice survives a reload.
@@ -166,7 +167,7 @@ try {
   const studio = await page.locator('.chat-tab-group[data-chat-group="Studio"]').boundingBox();
   await page.mouse.move(grab.x + grab.width / 2, grab.y + grab.height / 2);
   await page.mouse.down();
-  for (let step = 1; step <= 12; step++) await page.mouse.move(grab.x + grab.width / 2 + (studio.x + 8 - grab.x - grab.width / 2) * step / 12, grab.y + grab.height / 2 + (studio.y + studio.height / 2 - grab.y - grab.height / 2) * step / 12);
+  for (let step = 1; step <= 12; step++) await page.mouse.move(grab.x + grab.width / 2 + (studio.x + 8 - grab.x - grab.width / 2) * step / 12, grab.y + grab.height / 2 + (studio.y + 8 - grab.y - grab.height / 2) * step / 12);
   await page.locator('.chat-tab-group.drop-before[data-chat-group="Studio"]').waitFor();
   assert.equal(await page.locator('.group-ghost').count(), 1);
   await page.mouse.up();

@@ -30,12 +30,20 @@
 .desktop-offline{position:fixed;z-index:150;top:0;left:0;right:0;text-align:center;font-size:11px;padding:5px;background:var(--surface-solid);color:var(--amber);pointer-events:none}
 
 /* The independent, narrow Chats window. */
-.chats-surface{position:relative;display:flex;flex-direction:column;width:100%;height:100%;min-width:0;background:var(--bg)}
+.chats-surface{position:relative;display:grid;grid-template:"header header" auto "sidebar body" minmax(0,1fr) / clamp(118px,29%,240px) minmax(0,1fr);width:100%;height:100%;min-width:0;background:var(--bg)}
 .chats-header{height:43px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 10px 0 15px;border-bottom:1px solid color-mix(in srgb,var(--text) 12%,transparent);background:var(--bg)}
 .chats-brand{display:flex;align-items:center;gap:9px;font-size:12px;letter-spacing:-.2px;color:var(--text)}.chats-brand svg{color:var(--red)}.chats-brand b{color:var(--text-dim);font-weight:400;margin-left:4px}
 .chats-header-actions{display:flex;gap:2px}
-.chat-tabs-row{min-height:42px;display:flex;align-items:flex-start;border-bottom:1px solid color-mix(in srgb,var(--text) 12%,transparent);padding-right:6px;background:var(--bg);flex-shrink:0}
-.chat-tabs{display:flex;flex-wrap:wrap;align-items:stretch;align-content:flex-start;min-width:0;flex:1;padding:3px 0 3px 7px;gap:2px 0}.chat-tab-actions{display:flex;align-items:center;flex-shrink:0;height:42px}.chat-body{position:relative;display:flex;flex-direction:column;flex:1;min-height:0}
+.chats-header{grid-area:header}
+.chat-sidebar{grid-area:sidebar;display:flex;flex-direction:column;min-width:0;min-height:0;border-right:1px solid var(--hairline);background:var(--bg)}
+.chat-tabs{display:flex;flex-direction:column;flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;padding:6px;gap:6px}
+.chat-tab-actions{display:flex;align-items:center;flex-wrap:wrap;padding:3px;border-bottom:1px solid var(--hairline)}
+.chat-body{grid-area:body;position:relative;display:flex;flex-direction:column;min-width:0;min-height:0}
+.chat-project{flex-shrink:0;min-width:0}
+.chat-project-name{display:flex;align-items:center;gap:6px;padding:8px 9px;color:var(--text-dim);font-size:11px;font-weight:600}
+.chat-project-name svg{flex-shrink:0}
+.chat-project-name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:600px){.chat-sidebar .history-button span{display:none}}
 .chat-tab{position:relative;display:flex;align-items:center;gap:8px;flex-shrink:0;max-width:195px;padding:0 13px;border:0;background:transparent;color:var(--text-dim)!important;font-size:11px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chat-tab[aria-selected=true]{background:linear-gradient(color-mix(in srgb,var(--text) 3%,transparent),color-mix(in srgb,var(--text) 1%,transparent));color:var(--text-bright)!important}.chat-tab[aria-selected=true]:after{content:'';position:absolute;bottom:0;left:13px;right:13px;height:2px;background:var(--pink);border-radius:3px}
 .chat-tab:hover{color:var(--text)!important}
@@ -268,3 +276,16 @@
 .model-menu-option:disabled,.model-menu-efforts button:disabled,.model-menu-action:disabled{cursor:default;opacity:.55}
 .model-menu-note{margin:0;font-size:9.5px;line-height:1.45;color:var(--text-dim)}
 .model-menu-action{padding:6px 8px;border:1px solid color-mix(in srgb,var(--pink) 33%,transparent);border-radius:7px;background:color-mix(in srgb,var(--pink) 10%,transparent);color:var(--text-bright);font:inherit;font-size:10.5px;cursor:pointer}
+
+/* Conversation navigation uses rows within the left sidebar. */
+.chat-tabs .chat-tab-group{flex:none;flex-direction:column;flex-wrap:nowrap;min-width:0;margin:0;padding:0;border-radius:6px}
+.chat-tabs .chat-group-chip{width:100%;min-width:0;height:32px}
+.chat-tabs .chat-group-chip .chip-name{min-width:0;max-width:none}
+.chat-tabs .chat-tab{width:100%;max-width:none;height:34px;border-radius:5px}
+.chat-tabs .chat-tab.selected{background:color-mix(in srgb,var(--tab-accent) 15%,transparent)}
+.chat-tabs .chat-tab.selected:after{inset:5px auto 5px 0;width:2px;height:auto}
+.chat-tabs .chat-tab-editing input{width:100%}
+.chat-tabs :is(.chat-tab,.chat-tab-group).drop-before:before,
+.chat-tabs :is(.chat-tab,.chat-tab-group).drop-after:before{left:0;right:0;width:auto;height:2px}
+.chat-tabs :is(.chat-tab,.chat-tab-group).drop-before:before{top:0;bottom:auto}
+.chat-tabs :is(.chat-tab,.chat-tab-group).drop-after:before{top:auto;bottom:0}
