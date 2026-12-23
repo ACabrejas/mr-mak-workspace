@@ -105,17 +105,34 @@ export async function codexTranscript(nativeId, options) {
 // same thread, or another thread from /new. Only today's folders are listed, and
 // each new file's metadata is read once.
 const metadataCache = new Map();
+async function cachedMetadata(file) {
+  // Several sidebar rows may discover the same new files concurrently.
+  if (metadataCache.has(file)) return metadataCache.get(file);
+  const pending = readCodexMetadata(file);
+  metadataCache.set(file, pending);
+  if (metadataCache.size > 1000) metadataCache.delete(metadataCache.keys().next().value);
+  const meta = await pending;
+  if (!meta && metadataCache.get(file) === pending) metadataCache.delete(file);
+  return meta;
+}
+
+// Child rollouts live alongside unrelated chats. Only a native spawn record
+// establishes ownership, even when multiple chats share a working directory.
+export async function* codexChildren(session, { now = Date.now(), home = codexHome() } = {}) {
+  const folders = recentFolders(home, [now, session.startedAt]);
+  for await (const file of transcriptFiles(folders, false)) {
+    const meta = await cachedMetadata(file);
+    const source = meta?.source?.subagent;
+    const spawn = source?.thread_spawn ?? source;
+    if (spawn?.parent_thread_id === session.nativeId) yield { id: meta.id, file, spawn };
+  }
+}
+
 export async function newerCodexRollout(session, current, { now = Date.now(), home = codexHome() } = {}) {
   let newest = null;
   for await (const file of transcriptFiles(recentFolders(home, [now]), false)) {
     if (byName(file, newest?.file || current) <= 0) continue;
-    let meta = metadataCache.get(file);
-    if (!meta) {
-      meta = await readCodexMetadata(file);
-      if (!meta) continue;
-      metadataCache.set(file, meta);
-      if (metadataCache.size > 1000) metadataCache.delete(metadataCache.keys().next().value);
-    }
+    const meta = await cachedMetadata(file);
     if (ownedBy(meta, session)) newest = { ...meta, file };
   }
   return newest;

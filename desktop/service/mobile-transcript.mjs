@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { imageReferences } from './conversation-media.mjs';
 import { claudeTranscript } from './native-events.mjs';
-import { codexSegments } from './codex-history.mjs';
+import { codexChildren, codexSegments } from './codex-history.mjs';
 import { antigravityFullTranscript } from './antigravity.mjs';
 import { readOpencodeSession } from './opencode-history.mjs';
 import { fileActivity } from './file-insights.mjs';
@@ -300,6 +300,41 @@ export function subagentStep(records) {
   return null;
 }
 
+// A fork can start with copies of the parent's turns. The most recent native
+// turn boundary is authoritative. Read backwards in small blocks so long tool
+// output cannot hide that boundary. On append, reuse the prior turn state.
+async function codexChildState(file, size, prior) {
+  let step, suffix = '', offset = size;
+  const floor = prior && prior.size < size ? prior.size : 0;
+  for (let end = size; end > floor;) {
+    const start = Math.max(floor, end - 128 * 1024);
+    const lines = (await readRange(file, start, end) + suffix).split('\n');
+    // CLI writes can straddle polls. Re-read an unfinished last line next time.
+    if (end === size && lines.at(-1)) {
+      offset = lines.length > 1 ? size - Buffer.byteLength(lines.at(-1)) : floor;
+    }
+    suffix = start > floor ? (lines.shift() || '').slice(0, 2 * 1024 * 1024) : '';
+    for (let index = lines.length - 1; index >= 0; index--) {
+      const line = lines[index];
+      if (!line.includes('"event_msg"') && (step || !line.includes('"response_item"'))) continue;
+      let record;
+      try { record = JSON.parse(line); } catch { continue; }
+      const p = record?.payload;
+      if (record?.type === 'event_msg') {
+        if (['task_complete', 'turn_aborted'].includes(p?.type)) return { size: offset, state: null };
+        if (p?.type === 'task_started') return { size: offset, state: { startedAt: record.timestamp, step: step || 'Thinking' } };
+      }
+      if (!step && record?.type === 'response_item') {
+        if (['function_call', 'custom_tool_call'].includes(p?.type)) step = oneLine(p.name, 80);
+        else if (p?.type === 'message' && p.role === 'assistant') step = 'Writing';
+        else step = 'Thinking';
+      }
+    }
+    end = start;
+  }
+  return { size: offset, state: floor && prior.state ? { ...prior.state, step: step || prior.state.step } : null };
+}
+
 // Read-only conversation view of a native CLI transcript, for phone and desktop.
 export class ConversationTranscripts {
   cache = new Map();
@@ -328,8 +363,38 @@ export class ConversationTranscripts {
         if (this.cache.size > 25) this.cache.delete(this.cache.keys().next().value);
       }
       // Subagents write their own files, so the chat's transcript may be unchanged while they work.
+      if (session.agent === 'codex') return { ...cached.value, agents: await this.workingAgents(session).catch(() => []) };
       return session.agent === 'claude' ? { ...cached.value, ...await this.backgroundWork(files[0], session, cached).catch(() => ({ agents: [], commands: [] })) } : cached.value;
     } catch { return { supported: false, messages: [] }; }
+  }
+
+  async workingAgents(session) {
+    if (!session.process || !session.nativeId) return [];
+    if (session.agent === 'claude') return (await this.read(session)).agents || [];
+    if (session.agent !== 'codex') return [];
+    const agents = new Map();
+    for await (const { id, file, spawn } of codexChildren(session)) {
+      const info = await stat(file).catch(() => null);
+      if (!info || info.mtimeMs < (session.startedAt || 0)) continue;
+      const key = `${info.size}:${info.mtimeMs}`;
+      let entry = this.subagents.get(file);
+      if (entry?.key !== key) {
+        const next = await codexChildState(file, info.size, entry).catch(() => null);
+        if (!next) continue;
+        entry = { key, ...next };
+        this.subagents.set(file, entry);
+        if (this.subagents.size > 300) this.subagents.delete(this.subagents.keys().next().value);
+      }
+      const startedAt = entry.state?.startedAt;
+      if (!(Date.parse(startedAt) >= (session.startedAt || 0))) continue;
+      const task = typeof spawn.agent_path === 'string' && spawn.agent_path.split('/').pop();
+      agents.set(id, {
+        id, name: oneLine(task || spawn.agent_nickname || spawn.agent_role || 'Agent', 160),
+        type: oneLine(spawn.agent_role || 'Codex', 60), step: entry.state.step,
+        startedAt, updatedAt: info.mtime.toISOString(),
+      });
+    }
+    return [...agents.values()].sort((a, b) => a.startedAt.localeCompare(b.startedAt));
   }
 
   // OpenCode keeps chats in its SQLite store rather than a transcript file. The
@@ -386,6 +451,6 @@ export class ConversationTranscripts {
       agents.push({ ...entry.agent, step: entry.state.step });
     }
     const byStart = (a, b) => a.startedAt.localeCompare(b.startedAt);
-    return { agents: agents.sort(byStart).slice(0, 20), commands: commands.sort(byStart).slice(0, 20) };
+    return { agents: agents.sort(byStart), commands: commands.sort(byStart).slice(0, 20) };
   }
 }

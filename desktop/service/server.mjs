@@ -5,6 +5,7 @@ import { watch } from 'node:fs';
 import { WebSocketServer, WebSocket } from 'ws';
 import { parse as parseEnv } from 'dotenv';
 import { Sessions } from './sessions.mjs';
+import { GeminiJobs } from './gemini-jobs.mjs';
 import { Coordinator, openChatArguments } from './coordinator.mjs';
 import { Files, serveFile } from './files.mjs';
 import { importFile, dragFiles, moveFile, recyclePath, MAX_FILE_BYTES } from './file-transfers.mjs';
@@ -53,6 +54,10 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
   const integrations = await new IntegrationManager(stateDir).init();
   const mcp = new McpInventory(repo, mcpOptions);
   const sessions = await new Sessions(repo, stateDir).init();
+  const gemini = new GeminiJobs();
+  sessions.on('session', item => {
+    if (!item.open || ['exited', 'stopped'].includes(item.status)) gemini.stop(item.id);
+  });
   const transcripts = new ConversationTranscripts();
   const fileInsights = new FileInsights();
   const conversationMedia = new ConversationMedia();
@@ -198,9 +203,11 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
   });
   files.origin = await listen(contentServer);
 
-  function authorize(request) {
+  function authorize(request, geminiParent) {
     if (request.headers.host !== new URL(origin).host) throw Object.assign(new Error('Unexpected host'), { status: 403 });
     if (request.headers.origin && request.headers.origin !== origin) throw Object.assign(new Error('Unexpected origin'), { status: 403 });
+    const grant = geminiParent && gemini.grants.get(geminiParent);
+    if (grant && equalSecret(request.headers.authorization, `Bearer ${grant}`)) return;
     if (!equalSecret(request.headers.authorization, `Bearer ${token}`)) throw Object.assign(new Error('Open Mr. Mak from its desktop launcher'), { status: 401 });
   }
   const server = http.createServer(async (request, response) => {
@@ -213,7 +220,8 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
       const media = /^\/media\/([a-f0-9-]{36})\/([a-zA-Z0-9_-]{43})$/.exec(url.pathname);
       if (media && ['GET', 'HEAD'].includes(request.method)) return await conversationMedia.serve(request, response, media[1], media[2], 'desktop', url.searchParams.get('download') === '1');
       if (url.pathname.startsWith('/api/')) {
-        authorize(request);
+        const childRoute = /^\/api\/sessions\/([^/]+)\/gemini(?:\/([^/]+)\/cancel)?$/.exec(url.pathname);
+        authorize(request, childRoute?.[1]);
         const method = request.method;
         const cardImage = /^\/api\/workspace\/cards\/([^/]+)\/(\d+)\/images$/.exec(url.pathname);
         if (method === 'POST' && cardImage) return json(response, 201, await cards.image(decodeURIComponent(cardImage[1]), Number(cardImage[2]), request, url.searchParams.get('name')));
@@ -316,6 +324,24 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
         if (method === 'GET' && url.pathname === '/api/files/git') return json(response, 200, await fileInsights.status(url.searchParams.get('path') || repo));
         if (method === 'GET' && url.pathname === '/api/files/diff') return json(response, 200, await fileInsights.diff(url.searchParams.get('path') || ''));
         if (method === 'GET' && url.pathname === '/api/files/map') return json(response, 200, await folderMap(url.searchParams.get('path') || repo));
+        if (childRoute) {
+          const [, id, cancelId] = childRoute;
+          const parent = sessions.get(id);
+          if (parent.agent !== 'codex') throw new Error('Gemini delegation requires a Codex chat.');
+          if (method === 'GET' && !cancelId) {
+            const models = url.searchParams.get('models') === '1' ? (await gemini.models()).map(item => item.id) : undefined;
+            return json(response, 200, { jobs: gemini.jobs(id), models });
+          }
+          if (method === 'POST') return json(response, 200, cancelId ? gemini.cancel(id, cancelId) : gemini.launch(parent, data));
+          throw Object.assign(new Error('Not allowed'), { status: 405 });
+        }
+        if (method === 'GET' && url.pathname === '/api/working-agents') {
+          const chats = [...sessions.items.values()].filter(item => item.open && item.process && ['codex', 'claude'].includes(item.agent));
+          const entries = await Promise.all(chats.map(async item => [
+            item.id, [...await transcripts.workingAgents(item).catch(() => []), ...gemini.agents(item.id)],
+          ]));
+          return json(response, 200, Object.fromEntries(entries));
+        }
         if (method === 'GET' && url.pathname === '/api/files/activity') { const id = url.searchParams.get('id'); const session = id && sessions.items.get(id); return json(response, 200, { id: session?.id || null, cwd: session?.cwd || null, files: session ? (await transcripts.read(session)).files || [] : [] }); }
         if (method === 'GET' && url.pathname === '/api/preview') return json(response, 200, await files.preview(url.searchParams.get('path') || ''));
         if (method === 'POST' && url.pathname === '/api/files/markdown') {
@@ -375,6 +401,7 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
           if (method === 'GET' && action === 'messages') {
             const session = sessions.get(id);
             const value = await conversationMedia.present(await transcripts.read(session), session, 'desktop', grant => `/media/${session.id}/${grant}`);
+            if (session.agent === 'codex') value.agents = [...(value.agents || []), ...gemini.agents(id)];
             // Mr. Mak answers Claude Code's cache warning itself while it applies a footer model change.
             return json(response, 200, { ...value, prompt: session.process && !switchingModel(id) ? await readPrompt(sessions, id) : null });
           }
@@ -468,6 +495,7 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
     } catch (error) { if (!response.headersSent) json(response, error.status || 400, { error: publicError(error) }); }
   });
   const origin = await listen(server);
+  sessions.geminiEnvironment = id => gemini.environment(id, origin);
   files.uiOrigin = origin;
   mobile = await new MobileGateway({ ...mobileOptions, transcripts, readAloud, dictation, chooseDictation, repo, uiDir, stateDir, sessions, attachments, closeChat, settings: () => settings, changed: state => broadcast('mobile-state', { mobile: state }) }).init();
   const wss = new WebSocketServer({ noServer: true, maxPayload: 128 * 1024 });
@@ -506,11 +534,11 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
   try { watcher = watch(path.join(repo, 'workspace', 'workspace.json'), () => broadcast('workspace-changed', {})); watcher.on('error', () => {}); } catch { /* Registry may be created after first setup. */ }
   const restoreTimer = restoreSessions ? setTimeout(() => sessions.restore().catch(error => sessions.emit('service-error', error)), 100) : null;
   return {
-    origin, contentOrigin: files.origin, token, sessions, coordinator, quick, workspace, cards, files, projects, knowledge, integrations, mobile,
+    origin, contentOrigin: files.origin, token, sessions, gemini, coordinator, quick, workspace, cards, files, projects, knowledge, integrations, mobile,
     urls: { workspace: `${origin}/?desktop=1&surface=workspace&token=${token}`, chats: `${origin}/?desktop=1&surface=chats&token=${token}` },
       nativeMessage: event => nativeSettings.receive(event),
       async close() {
-        if (closing) return; closing = true; mcp.close(); nativeSettings.close(); await files.writes.catch(() => {});
+        if (closing) return; closing = true; gemini.close(); mcp.close(); nativeSettings.close(); await files.writes.catch(() => {});
       watcher?.close(); clearTimeout(restoreTimer); coordinator.close(); clearTimeout(settingsTimer); await saveSettings(); await transcriptSave; await quick.saves; await workspace.writes;
       dictation.close(); await mobile.close();
       for (const ws of wss.clients) ws.terminate();

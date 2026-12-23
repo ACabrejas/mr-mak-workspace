@@ -1,6 +1,8 @@
 // Real desktop UI and HTTP routes, with synthetic transcripts and terminals.
 // No installed CLI, account or user conversation is started by this check.
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -55,12 +57,61 @@ try {
     { id: 'user-1', role: 'user', text: `Review ${session.id}`, at: '2026-10-18T08:00:00Z' },
     { id: 'reply-1', role: 'assistant', text: '## Review ready\n\n**Verified** the character.\n\n[OpenAI](https://openai.com/)\n\n- Preserve the source\n- Review the result', at: '2026-10-18T08:00:10Z' },
   ], activity: [] });
+  const main = service.sessions.items.get(ids[0]);
+  const bridge = service.sessions.geminiEnvironment(main.id);
+  const headers = { authorization: 'Bearer ' + bridge.MRMAK_GEMINI_GRANT };
+  for (const route of ['/api/bootstrap', '/api/sessions/' + ids[1] + '/gemini']) {
+    assert.equal((await fetch(service.origin + route, { headers })).status, 401);
+  }
+  const model = 'gemini-4-neon-low';
+  service.gemini.models = async () => [{ id: model }];
+  service.gemini.start = ({ onStep, prompt }) => {
+    const { promise, resolve } = Promise.withResolvers();
+    onStep('Reviewing');
+    if (prompt === 'Finish') resolve('Review complete');
+    return { done: promise, cancel: () => resolve('Stopped') };
+  };
+  main.activity = 'working';
+  const workers = {
+    [ids[0]]: [{ id: 'a', name: 'Reviewer', step: 'Reading tests' }],
+    [ids[2]]: [{ id: 'c', name: 'Planner', step: 'Thinking' }],
+  };
+  service.mobile.transcripts.workingAgents = async session => workers[session.id] || [];
   const originalRead = service.sessions.read.bind(service.sessions);
   service.sessions.read = async (id, lines) => showPrompt && own ? { screen: ownScreen() } : showPrompt && multiple ? { screen: multipleScreen() } : showPrompt ? { screen: ['Allow command?', `$ ${command}`, '', ...['Yes, proceed', 'Yes, always', 'No'].map((label, i) => `${i === option ? '>' : ' '} ${i + 1}. ${label}`), 'Press enter to confirm'].join('\n') } : originalRead(id, lines);
   browser = await launchBrowser();
   const page = await browser.newPage({ viewport: { width: 900, height: 760 } });
   page.setDefaultTimeout(12000); page.on('pageerror', error => errors.push(error.message));
   await page.goto(service.urls.chats);
+  const counter = page.getByRole('button', { name: '2 agents working on Review 1' });
+  await counter.click();
+  const roster = page.locator('.agent-roster');
+  await expect(roster).toContainText('Main agent');
+  await expect(roster).toContainText('Reading tests');
+  await expect(page.getByRole('button', { name: '1 agent working on Review 3' })).toBeVisible();
+  await expect(page.locator('.agent-count')).toHaveCount(2);
+  main.activity = 'idle';
+  service.sessions.changed(main);
+  await expect(roster).not.toContainText('Main agent');
+  await expect(page.getByRole('button', { name: '1 agent working on Review 1' })).toBeVisible();
+  delete workers[ids[0]];
+  await expect(roster).toHaveCount(0);
+  await expect(page.locator('.agent-count')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Gemini subagents' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Gemini subagents' });
+  await dialog.getByLabel('Gemini model').selectOption(model);
+  await dialog.getByLabel('Task').fill('Check files');
+  await dialog.getByRole('button', { name: 'Start subagent' }).click();
+  await expect(dialog.getByText('Reviewing')).toBeVisible();
+  await expect(page.locator('.agent-count')).toHaveCount(2);
+  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(dialog.getByText('cancelled')).toBeVisible();
+  await dialog.getByLabel('Task').fill('Finish');
+  await dialog.getByRole('button', { name: 'Start subagent' }).click();
+  await expect(dialog.getByText('Review complete')).toBeVisible();
+  const result = await promisify(execFile)(bridge.MRMAK_GEMINI_NODE, [bridge.MRMAK_GEMINI_CLI, 'list'], { env: { ...process.env, ...bridge } });
+  assert.equal(JSON.parse(result.stdout)[0].result, 'Review complete');
+  await dialog.getByRole('button', { name: 'Close Gemini subagents' }).click();
   await page.getByRole('button', { name: 'Conversation', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Review ready' })).toBeVisible();
   await expect(page.locator('.conversation-copy-text strong')).toHaveText('Verified');

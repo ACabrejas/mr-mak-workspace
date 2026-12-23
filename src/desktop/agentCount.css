@@ -1,0 +1,15 @@
+.chat-tabs .agent-count {
+  display:flex; align-items:center; gap:3px; flex:none; height:22px;
+  padding:0 5px; border:0; border-radius:6px; font-size:11px; font-variant-numeric:tabular-nums;
+  color:var(--green); background:color-mix(in srgb,var(--green) 10%,transparent);
+}
+.chat-tabs .agent-count:is(:hover,[aria-expanded=true]) { background:color-mix(in srgb,var(--green) 20%,transparent) }
+.chat-tabs .chat-tab:has(.agent-roster) { flex-wrap:wrap; height:auto }
+.chat-tab:has(.agent-roster) .chat-tab-select { height:34px; flex-basis:0 }
+.agent-roster {
+  order:1; flex:0 0 100%; margin:0; padding:0 8px 8px 6px;
+  list-style:none; white-space:normal; overflow-wrap:anywhere;
+  font-size:11px; line-height:1.45; color:var(--text-dim);
+}
+.agent-roster li { padding:3px 0 3px 9px; border-left:1px solid var(--hairline) }
+.agent-roster strong { display:block; font-weight:500; color:var(--text-bright) }

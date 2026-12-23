@@ -43,6 +43,18 @@ current app view stays open.
 
 ## Projects and the Conversation view
 
+### Gemini subagents
+
+Open a running Codex chat and select **Gemini** in the footer. Pick a direct Gemini model from the installed Antigravity CLI, describe a specific task and select **Start subagent**. Each worker gets the task and chat folder, uses your Antigravity quota and follows its headless permissions. It can change files. Give parallel workers separate files. Approval requests may be denied in headless mode.
+
+Use **Gemini** to read results or cancel a task. Closing the dialog keeps jobs running. Closing the parent terminal stops them. The last 20 finished tasks per chat are held in memory until Mr. Mak exits. Cancelling does not undo file changes.
+
+Codex can also use the chat's scoped helper. In PowerShell, run `& $env:MRMAK_GEMINI_NODE $env:MRMAK_GEMINI_CLI models`. Pipe the task into the same command with `start MODEL` in place of `models`. Use `list`, `wait ID` or `cancel ID` to manage tasks. Only the supplied task goes to the worker. Review the result and working tree before integrating edits.
+
+### Live agent count
+
+In Chats, click the green count beside a Codex or Claude chat to see who is working and each agent's latest step. The sidebar counts the main agent while it is working plus active subagents reported by that chat. Codex tracks direct children. The panel above the message box shows background work only. Background commands do not add to the sidebar count. The count disappears when no agents are working.
+
 New chat lists recent projects from `recent-projects.mjs`: the Workspace, pinned
 favorites, folders recorded in Claude Code's `.claude.json` (`CLAUDE_CONFIG_DIR`
 is respected), Codex session metadata from the latest 60 day folders (`CODEX_HOME`

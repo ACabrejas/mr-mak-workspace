@@ -1,0 +1,44 @@
+.chat-status .gemini-launch {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  padding: 2px 5px;
+  background: none;
+  color: var(--text);
+  border: 0;
+  border-radius: 5px;
+  font-size: 10px;
+}
+.chat-status .gemini-launch:hover { background: color-mix(in srgb, var(--pink) 10%, transparent); color: var(--pink) }
+.gemini-dialog.desk-dialog {
+  width: min(520px, calc(100vw - 28px));
+  margin: auto;
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  letter-spacing: normal;
+}
+.gemini-dialog::backdrop { background: #050509b0; backdrop-filter: blur(5px) }
+.gemini-dialog .desk-dialog-heading { margin-bottom: 12px }
+.gemini-dialog p { margin: 8px 0; color: var(--text-dim); white-space: pre-wrap }
+.gemini-dialog code { display: block; margin-bottom: 16px; font-size: 11px }
+.gemini-dialog :is(select, textarea, pre) {
+  width: 100%;
+  border: 1px solid var(--hairline);
+  border-radius: 7px;
+  color: var(--text);
+  background: var(--bg);
+  padding: 9px;
+  font: 12px/1.5 var(--font-body);
+}
+.gemini-dialog textarea { resize: vertical; min-height: 72px }
+.gemini-dialog .desk-primary { width: 100% }
+.gemini-job { border-top: 1px solid var(--hairline); padding-top: 14px; margin-top: 16px }
+.gemini-job header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap }
+.gemini-job header strong { margin-right: auto }
+.gemini-job header span { text-transform: capitalize }
+.gemini-job button { color: var(--pink); padding: 4px; border: 0; background: none }
+.gemini-job [data-state="running"], .gemini-job [data-state="completed"] { color: var(--green) }
+.gemini-job pre { margin: 0; white-space: pre-wrap; max-height: 32vh; overflow: auto; font-family: var(--font-mono) }
+.gemini-dialog [role="alert"], .gemini-job [data-state="failed"] { color: var(--amber) }
