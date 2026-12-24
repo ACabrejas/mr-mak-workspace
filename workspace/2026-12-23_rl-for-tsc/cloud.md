@@ -22,7 +22,7 @@ Use a checkout of the [review branch](https://github.com/ACabrejas/JunctionRL/tr
 
 The preview needs no Google account. It stores a proposed job locally and cannot submit it. The [development checks](https://github.com/ACabrejas/JunctionRL/actions/runs/51654202836) passed on Windows and Linux. A separate Windows check opened Linux Docker results twice through simulated transport and verified eight report files without loading model weights.
 
-Google sign-in and project billing are separate checks. On 24 December 2026, the CLI authenticated successfully and the research project reported billing disabled. No live job ran. Before authorising external work, check the current billing link, remaining credit, expiry and coverage for every resource the trial would use.
+Google sign-in and project billing are separate checks. On 24 December 2026, the CLI authenticated successfully. The research project was linked to the existing Free Trial account and the link was verified. The account was not upgraded. Service setup and the first live job still require approval. Before launching, check the remaining credit, expiry and coverage for every resource the trial would use.
 
 ## What the Linux check established
 
