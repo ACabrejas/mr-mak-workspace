@@ -1,5 +1,9 @@
 # Engineering decisions
 
+## Why does Batch review open offline by default?
+
+Two variants can have the same study name and different traffic draws. An operator needs time to check which files, image and destination a request will use. In 0.2.2 a saved review binds those choices to an attempt. A lost connection can leave a submitted job running, so the next action is to check that attempt before creating another. The [cloud guide](cloud.md) separates local review, live confirmation and evidence import.
+
 ## Why compare scheduled routes in 0.2.1?
 
 At the same junction, three learners and two reference controllers should face the same scheduled journeys for each evaluation draw. Identical vehicle counts can hide a different mix of turns. The workbench compares route fingerprints, flags missing evidence and keeps the reference for each decision interval separate. A six-second clock and a nine-second clock can offer different switching opportunities even to the same fixed rule.

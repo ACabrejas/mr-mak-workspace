@@ -26,4 +26,4 @@ row = next(row for row in rows if row["reward"] < 0)
 print(row["reward"], score_reward("queue_integral", row["measurements"]))
 ```
 
-The two values should agree. To try a different score, first check which fields it needs. Choose **Record data** before collecting a large sample. See the [82-entry reference](https://github.com/ACabrejas/JunctionRL/blob/v0.2.1/docs/reward-reference.md) for exact equations, inputs and weight presets.
+The two values should agree. To try a different score, first check which fields it needs. Choose **Record data** before collecting a large sample. See the [82-entry reference](https://github.com/ACabrejas/JunctionRL/blob/v0.2.2/docs/reward-reference.md) for exact equations, inputs and weight presets.

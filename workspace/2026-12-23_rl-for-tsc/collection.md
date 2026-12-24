@@ -30,6 +30,6 @@ The `action` is the stage request. The `executed` list pairs each duration with 
 
 ## Collect during or after training
 
-**First run** writes learner 15's dataset under `runs/lesson/policies/15/experience`. Resume the experiment from its run root. To collect fresh traffic from the saved learner, use the [checkpoint collection exercise](https://github.com/ACabrejas/JunctionRL/blob/v0.2.1/docs/runner-reference.md#collect-fresh-trajectories-from-a-saved-policy). It records the checkpoint identity and evaluates it without updating the weights.
+**First run** writes learner 15's dataset under `runs/lesson/policies/15/experience`. Resume the experiment from its run root. To collect fresh traffic from the saved learner, use the [checkpoint collection exercise](https://github.com/ACabrejas/JunctionRL/blob/v0.2.2/docs/runner-reference.md#collect-fresh-trajectories-from-a-saved-policy). It records the checkpoint identity and evaluates it without updating the weights.
 
-Copy a dataset's whole directory. The manifest and compressed episode blocks are checked when read. Keep the original intact when you relabel scores. Continue in **Offline analysis**, or see the [collection reference](https://github.com/ACabrejas/JunctionRL/blob/v0.2.1/docs/collection.md) for storage, inputs and archiving.
+Copy a dataset's whole directory. The manifest and compressed episode blocks are checked when read. Keep the original intact when you relabel scores. Continue in **Offline analysis**, or see the [collection reference](https://github.com/ACabrejas/JunctionRL/blob/v0.2.2/docs/collection.md) for storage, inputs and archiving.

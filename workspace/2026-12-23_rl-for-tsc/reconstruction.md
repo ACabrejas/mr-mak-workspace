@@ -14,7 +14,7 @@ The first hold is nine seconds and the comparison ends after five seconds of the
 
 A saved recording gives part of the traffic state. JunctionRL reconstructs the episode from its seed and requests, compares the saved measurements and verifies a fresh replay against the reconstruction. The dataset keeps the alternatives together with the source. Keep the same family together when splitting for offline learning.
 
-Short replay checks cover five generated junctions with cars only, default stages and clock, and queue-sum scoring. The longer native snapshot comparison below used `protected_cross`. Check [replay qualification](https://github.com/ACabrejas/JunctionRL/blob/v0.2.1/docs/reconstruction.md) before changing the setup.
+Short replay checks cover five generated junctions with cars only, default stages and clock, and queue-sum scoring. The longer native snapshot comparison below used `protected_cross`. Check [replay qualification](https://github.com/ACabrejas/JunctionRL/blob/v0.2.2/docs/reconstruction.md) before changing the setup.
 
 ## Test replay against snapshots
 
@@ -43,4 +43,4 @@ Departure counts compare IDs that actually entered during the continuation. Vehi
 
 In one local run, restoring the fixed case took 45 ms by replay, 14–17 ms by quick load and 35 ms by full reload. For the random case the corresponding times were 149 ms, 16–17 ms and 47 ms. Restore timing includes trace capture, and replay includes prefix verification. Native gzip checkpoints were about 4.7–7.3 kB and 8.2–13.0 kB respectively. The replay configuration, provenance, request prefix and one hash per prefix frame took about 3.5 kB and 14.0 kB as compact JSON. This size excludes the full source trace used to diagnose mismatches. The example reports save or encoding time, restore time and continuation time separately. These figures characterize two runs on one machine.
 
-Read the [counterfactual API](https://github.com/ACabrejas/JunctionRL/blob/v0.2.1/docs/reconstruction.md) for source recipes, choice of decision and deterministic continuation policies. A learner checkpoint saves its model and training state. A replay recipe captures the traffic inputs and requests needed to reconstruct a trajectory.
+Read the [counterfactual API](https://github.com/ACabrejas/JunctionRL/blob/v0.2.2/docs/reconstruction.md) for source recipes, choice of decision and deterministic continuation policies. A learner checkpoint saves its model and training state. A replay recipe captures the traffic inputs and requests needed to reconstruct a trajectory.

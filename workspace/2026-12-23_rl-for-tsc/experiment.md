@@ -22,4 +22,4 @@ with make_env("protected_cross", duration=15) as env:
 
 In each printout, the last five values give the current or outgoing stage, green age, clearance time left, committed target and episode fraction remaining. Watch how the target can be 5 during clearance while the reported outgoing stage remains 2. Stage 5 starts over the interval from second 12 to second 13.
 
-The repeatable rule comes from the [stage clock](https://github.com/ACabrejas/JunctionRL/blob/v0.2.1/docs/stages.md). The [worked lesson](https://github.com/ACabrejas/JunctionRL/blob/v0.2.1/docs/first-run.md) follows a nine-second request and sums the nine queue readings to check its reward.
+The repeatable rule comes from the [stage clock](https://github.com/ACabrejas/JunctionRL/blob/v0.2.2/docs/stages.md). The [worked lesson](https://github.com/ACabrejas/JunctionRL/blob/v0.2.2/docs/first-run.md) follows a nine-second request and sums the nine queue readings to check its reward.

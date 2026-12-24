@@ -1,15 +1,17 @@
 # Changes
 
-## 0.2.2 development · 24 December 2026
+## JunctionRL 0.2.2 · 24 December 2026
 
-The [Batch preview](cloud.md) saves a review of one training variant. You can inspect its seeds and resource requests, close the browser and return to the same review. The published 0.2.1 package still offers local execution and offline exports. Live Batch verification remains open.
+- [Batch preview](cloud.md) saves the proposed job and its target locally. Reopen **Local jobs → Batch history** to compare the seeds, resources and destination with the original plan.
+- The experimental live workbench requires a separate launch option and confirmation for the selected attempt. Check the last observed scheduler state before retrying an interrupted submission. A successful job still needs a verified download.
+- The London trial collected one synthetic episode with the development Python operator. All four transitions passed independent checks. The browser tests used simulated responses. See the [release](https://github.com/ACabrejas/JunctionRL/releases/tag/v0.2.2) and [verification notes](cloud.md).
 
 ## JunctionRL 0.2.1 · 24 December 2026
 
 - **First run** covers the local browser and terminal lessons. **Project overview** shows the designer and the signal inspector.
 - The comparison view now checks scheduled SUMO routes. Two runs can have the same number of vehicles while sending them through different turns. Older runs show a warning when route fingerprints are absent.
 - Validation follows the checkpoints that training committed. A local receipt preserves the study, attempt and reviewed YAML digest. Use `junctionrl verify-report --run PATH` after moving a report.
-- **Cloud training** explains the experimental Batch operator, download checks and the verified Linux-to-Windows workflow. Remote GUI controls and a live provider trial are planned for 0.2.2.
+- **Cloud training** explains the experimental Batch operator, download checks and the verified Linux-to-Windows workflow. At this release, scheduler tests used simulated responses.
 - See [the release](https://github.com/ACabrejas/JunctionRL/releases/tag/v0.2.1) and **Release & backlog** for the tested revision, limitations and next steps.
 
 ## JunctionRL 0.2.0 · Local workbench
@@ -64,4 +66,4 @@ The optional downstream occupancy reward now uses the lane fraction reported by 
 
 The previous revision added the five complex junctions and the YAML experiment runner. It replaced the historical Vissim controllers with an optional COM adapter. The original research is preserved separately.
 
-[Repository change history](https://github.com/ACabrejas/JunctionRL/blob/v0.2.1/docs/changes.md)
+[Repository change history](https://github.com/ACabrejas/JunctionRL/blob/v0.2.2/docs/changes.md)

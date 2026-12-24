@@ -27,4 +27,4 @@ split = data.split(seed=314, validation=0.2, held_out=0.25)
 print(len(split.train), len(split.validation), len(split.evaluation))
 ```
 
-Three demonstration episodes give little coverage. To try the standalone fitting example use the [batch guide](https://github.com/ACabrejas/JunctionRL/blob/v0.2.1/docs/batch-learning.md). It separates the five offline learners from fitted policy evaluation, which estimates the value of a specified policy. See the [dataset analysis guide](https://github.com/ACabrejas/JunctionRL/blob/v0.2.1/docs/offline.md) for projections, relabelling and coverage.
+Three demonstration episodes give little coverage. To try the standalone fitting example use the [batch guide](https://github.com/ACabrejas/JunctionRL/blob/v0.2.2/docs/batch-learning.md). It separates the five offline learners from fitted policy evaluation, which estimates the value of a specified policy. See the [dataset analysis guide](https://github.com/ACabrejas/JunctionRL/blob/v0.2.2/docs/offline.md) for projections, relabelling and coverage.

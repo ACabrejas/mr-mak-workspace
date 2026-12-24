@@ -10,11 +10,11 @@ At 12 m/s a vehicle takes 15 seconds to travel 180 metres. In the next run, comp
 junctionrl-corridor --scenario pair --demand arterial --seconds 180 --seeds 1001 --policies fixed coordinated
 ```
 
-Read `metrics.mean_queue_vehicles` beside `metrics.mean_side_queue_vehicles`. A shorter network queue can come with a longer side-road queue. Try changing spacing or an offset in the [corridor exercise](https://github.com/ACabrejas/JunctionRL/blob/v0.2.1/docs/sumo-corridor.md).
+Read `metrics.mean_queue_vehicles` beside `metrics.mean_side_queue_vehicles`. A shorter network queue can come with a longer side-road queue. Try changing spacing or an offset in the [corridor exercise](https://github.com/ACabrejas/JunctionRL/blob/v0.2.2/docs/sumo-corridor.md).
 
 ## Work through the notebooks
 
-Use [the setup instructions](https://github.com/ACabrejas/JunctionRL/blob/v0.2.1/docs/notebook.md) and open the following files under `examples/`.
+Use [the setup instructions](https://github.com/ACabrejas/JunctionRL/blob/v0.2.2/docs/notebook.md) and open the following files under `examples/`.
 
 | Notebook | Exercise |
 | --- | --- |
@@ -27,4 +27,4 @@ Use [the setup instructions](https://github.com/ACabrejas/JunctionRL/blob/v0.2.1
 
 ## Take the next step
 
-[Change a controller](https://github.com/ACabrejas/JunctionRL/blob/v0.2.1/docs/first-contribution.md), [restrict the detector inputs](https://github.com/ACabrejas/JunctionRL/blob/v0.2.1/docs/observations.md), or [train one policy for a corridor](https://github.com/ACabrejas/JunctionRL/blob/v0.2.1/docs/corridor-training.md). For timing, try the [switch-response exercise](https://github.com/ACabrejas/JunctionRL/blob/v0.2.1/docs/switch-response.md) and [elapsed-time discounting](https://github.com/ACabrejas/JunctionRL/blob/v0.2.1/docs/timing.md).
+[Change a controller](https://github.com/ACabrejas/JunctionRL/blob/v0.2.2/docs/first-contribution.md), [restrict the detector inputs](https://github.com/ACabrejas/JunctionRL/blob/v0.2.2/docs/observations.md), or [train one policy for a corridor](https://github.com/ACabrejas/JunctionRL/blob/v0.2.2/docs/corridor-training.md). For timing, try the [switch-response exercise](https://github.com/ACabrejas/JunctionRL/blob/v0.2.2/docs/switch-response.md) and [elapsed-time discounting](https://github.com/ACabrejas/JunctionRL/blob/v0.2.2/docs/timing.md).

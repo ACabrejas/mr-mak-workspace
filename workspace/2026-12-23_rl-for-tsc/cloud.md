@@ -1,34 +1,47 @@
 # Cloud and cluster execution
 
-## What can I run in JunctionRL 0.2.1?
+## What can I run in JunctionRL 0.2.2?
 
 The workbench runs CPU studies on your own machine. It also exports one reviewed variant at a time for Google Cloud Batch or Slurm. Inspecting the files is free of scheduler activity. Submitting a job may incur charges.
 
-From the [source archive](https://github.com/ACabrejas/JunctionRL/releases/tag/v0.2.1), start in the directory containing `examples`. With the deployment extra installed, try
+From the [source archive](https://github.com/ACabrejas/JunctionRL/releases/tag/v0.2.2), start in the directory containing `examples`. With the deployment extra installed, try
 
 ```sh
-python -m pip install "junctionrl[deploy]==0.2.1"
+python -m pip install "junctionrl[deploy]==0.2.2"
 junctionrl-deploy --config examples/configs/matched-9s.yaml --target batch --out batch-review
 junctionrl-deploy --config examples/configs/matched-9s.yaml --target slurm --out slurm-review
 ```
 
 Open each `plan.json`. Compare the three learner seeds and the ordered training, validation and evaluation traffic lists against the YAML. Review CPU, memory, time limits and output storage before considering submission. These commands only create local files.
 
-The [experimental Batch operator](https://github.com/ACabrejas/JunctionRL/blob/v0.2.1/docs/deployment.md) keeps a journal of the reviewed plan, scheduler handles and attempts. If submission times out, reconnect to the recorded job before trying anything else. On retrieval, check the report and verify that the models and recordings you need are present before removing the remote copy. Software tests used a simulated Google Cloud CLI. Live Batch and Slurm execution remain unverified. The 0.2.1 browser runs studies locally and exports scheduler recipes. Remote submission and monitoring from the browser are planned for 0.2.2.
+The [experimental Batch operator](https://github.com/ACabrejas/JunctionRL/blob/v0.2.2/docs/deployment.md) keeps a journal of the reviewed plan, scheduler handles and attempts. If submission times out, reconnect to the recorded job before trying anything else. On retrieval, check the report and verify that the models and recordings you need are present before removing the remote copy.
 
-## Try the 0.2.2 development preview
+## Review one job offline
 
-Use a checkout of the [review branch](https://github.com/ACabrejas/JunctionRL/tree/work/batch-0.2.2) with the GUI dependencies installed. Start the workbench with `junctionrl-gui --workspace my-study --batch-preview`. Choose a study with two decision intervals. In **Review Batch**, select the second variant and compare its seeds and interval with the exported YAML. Check the machine size, time limit and destination before saving the review. Reopen the same workspace and look under **Local jobs → Batch history**.
+Install `junctionrl[gui]==0.2.2` and start the workbench with `junctionrl-gui --workspace my-study --batch-preview`. The [workbench lesson](https://github.com/ACabrejas/JunctionRL/blob/v0.2.2/docs/gui.md#6-preview-one-google-batch-job-offline) provides fictional identifiers. In **Study**, add a six-second alternative to the nine-second baseline. Under **Review & jobs → Review Batch**, choose **Variant 1**. The receipt counts it as the second entry because **Baseline** comes first.
 
-The preview needs no Google account. It stores a proposed job locally and cannot submit it. The [development checks](https://github.com/ACabrejas/JunctionRL/actions/runs/51654202836) passed on Windows and Linux. A separate Windows check opened Linux Docker results twice through simulated transport and verified eight report files without loading model weights.
+Choose **Prepare review**. Expand **Reviewed YAML and deployment files** and compare the ordered seeds in `config.yaml` with the study. Check machine size, duration and destination in `job.json`. Reopen the same workspace and find **Local jobs → Batch history**. Preview requires no Google account and cannot submit a job.
 
-## London trial setup · 24 December 2026
+## When can a browser action incur charges?
 
-The research project uses the existing Free Trial account. The operator enabled the required services in Google Cloud and created a private regional bucket and Docker repository in London. The dedicated worker can report Batch status, write logs, use objects in that bucket and read images from that repository. Use this worker for the trial. The default Compute account has broader permissions.
+The experimental `--batch-live` mode uses the local Google Cloud CLI. Its browser tests used simulated provider responses. Start it only with an authorised identity, a private workspace and approved resources. Follow the [live procedure](https://github.com/ACabrejas/JunctionRL/blob/v0.2.2/docs/gui.md#7-use-google-batch-with-explicit-approval). Never use the preview placeholders for a live job.
 
-The [Linux build](https://github.com/ACabrejas/JunctionRL/actions/runs/51662538087) tested the CPU container from revision `856dc61`. All eleven layer digests and the image configuration matched after transfer to Artifact Registry. The registry manifest is `sha256:aad42179e51ccb5c3dc9613aa9bc111e0deac25b3881cdf7331cd2a32e4cb918`.
+1. Review one CPU variant and obtain approval for that attempt and its expected costs. **Submit live job** transfers files and requests execution after you enter the attempt ID and confirm. The time limit does not cap the bill.
+2. Closing the browser leaves the job running. Reopen **Batch history** and select **Refresh status**. If submission timed out, reconcile that attempt before considering a retry. After cancellation, refresh until the provider confirms the outcome.
+3. For a successful job, copy the archive basename from the log into **Retrieve and verify**. Check the digest before importing trusted evidence. Import leaves the model files unopened. Downloads and retained storage can incur charges.
 
-The proposed first job remains **prepared locally**. It collects one synthetic episode of 12 simulated seconds at the protected crossing. There is no training or automatic retry. Check the operator’s local receipt, trial credit coverage and cleanup window before authorising submission. The Docker test establishes what ran in CI. Live Batch behaviour remains unverified.
+## London trial · 24 December 2026
+
+The development Python operator submitted one collection task to Google Cloud Batch in London. A dedicated worker used a private regional bucket and registry. The [Linux build](https://github.com/ACabrejas/JunctionRL/actions/runs/51662538087) came from `856dc61` with JunctionRL `0.2.2.dev0`, Python 3.12 and SUMO 1.29.0 through TraCI. The source field in the run manifest was empty, so revision attribution relies on the image build. All eleven layer digests and the configuration matched after upload. The registry manifest digest was `sha256:aad42179e51ccb5c3dc9613aa9bc111e0deac25b3881cdf7331cd2a32e4cb918`.
+
+| Check | Evidence |
+| --- | --- |
+| Execution | The queue rule ran on `protected_cross` for 12 simulated seconds with seed 1892932127. One task succeeded with exit code 0. No training took place. |
+| Retrieval | The 3,693-byte archive matched the operator journal, attempt and reviewed inputs. Its SHA-256 was `5d492f89ebb538ba2c00a857750aa882ace44cfda7df765e6ea9b9cf7350c911`. |
+| Independent verification | The Windows check recovered four consecutive three-second transitions and the terminal boundary. All four recalculated queue integrals matched the recorded zeros. This fixture says nothing about controller performance. |
+| Cleanup | The job, trial objects and image were removed. Checks found zero instances, disks and reserved addresses. Final billing reconciliation remains open. |
+
+The [earlier development checks](https://github.com/ACabrejas/JunctionRL/actions/runs/51654202836) passed on Windows and Linux. A separate Windows check opened Linux Docker results twice through simulated transport and verified eight report files without loading model weights.
 
 ## What the Linux check established
 
@@ -38,7 +51,7 @@ A forced stop returned 137. Recovery and repeat execution returned 0, while a de
 
 ## Before live deployment
 
-The **0.2.2** plan covers an authorised, bounded Batch trial and the remote workbench controls. Verify the project, service account, eligible credits and their expiry, image digest, storage, log retention and cleanup responsibility. Require explicit approval for external transfers and execution. Stop at local export if zero additional expenditure cannot be assured.
+Verify the project, service account, eligible credits and their expiry, image digest, storage, log retention and cleanup responsibility. Require explicit approval for external transfers and execution. Stop at local export if zero additional expenditure cannot be assured.
 
 ## Historical Linux exercise · 0.1.0
 
@@ -50,7 +63,7 @@ The next run mounted the same files at `/relocated` and returned 0. The summary 
 
 ## Try the optional Colab workflow
 
-Start locally with **First run**. The [parallel and cloud notebook](https://github.com/ACabrejas/JunctionRL/blob/v0.2.1/examples/parallel_and_cloud.ipynb) also includes a small CPU experiment for Colab. A managed runtime can stop before a long run finishes. This project has yet to verify the live Colab workflow.
+Start locally with **First run**. The [parallel and cloud notebook](https://github.com/ACabrejas/JunctionRL/blob/v0.2.2/examples/parallel_and_cloud.ipynb) also includes a small CPU experiment for Colab. A managed runtime can stop before a long run finishes. This project has yet to verify the live Colab workflow.
 
 1. In the cloud notebook, select a CPU runtime. Set `CLOUD_CHECKOUT` to an approved public checkout at the revision you intend to run.
 2. Read the installation cell before enabling `INSTALL_ON_COLAB`. It installs the experiment tools and uses headless SUMO through TraCI on Linux.
@@ -59,4 +72,4 @@ Start locally with **First run**. The [parallel and cloud notebook](https://gith
 
 Use public source and synthetic traffic in the managed runtime. Keep private run records, licensed network files and credentials in their approved environments. A verified Windows libsumo replay recipe still needs its supported local setup.
 
-Read the [Colab walkthrough](https://github.com/ACabrejas/JunctionRL/blob/v0.2.1/docs/cloud.md), [local worker guide](https://github.com/ACabrejas/JunctionRL/blob/v0.2.1/docs/sweeps.md) and [resource estimate](https://github.com/ACabrejas/JunctionRL/blob/v0.2.1/docs/performance.md).
+Read the [Colab walkthrough](https://github.com/ACabrejas/JunctionRL/blob/v0.2.2/docs/cloud.md), [local worker guide](https://github.com/ACabrejas/JunctionRL/blob/v0.2.2/docs/sweeps.md) and [resource estimate](https://github.com/ACabrejas/JunctionRL/blob/v0.2.2/docs/performance.md).

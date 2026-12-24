@@ -28,9 +28,9 @@ Detect the operating system, installed SUMO version and active backend at runtim
 
 **Acceptance test.** On each platform, compare an uninterrupted run with a fresh replay of the same seed and actions. Check vehicles, signals, observations and rewards through arrivals, lane changes and congestion. Repeat the original action after a branch and verify that continuing the main trajectory gives the reference result. Record the first divergence, backend, version and runtime. Test cross-platform replay separately before moving a Windows reference to Linux.
 
-## 0.2.2 · Run a study remotely
+## Follow-up checks for remote execution
 
-The local workbench arrived in 0.2.0. It already opens recorded decisions, compares learners, manages local jobs and exports scheduler recipes. The next exercise starts with a verified local plan and a separate decision to use Google Batch. Check a real submission, retrieve the results and confirm cleanup within the authorised budget. Then connect the remote workbench controls and repeat the exercise.
+The [London trial](cloud.md) used the Python operator for a short collection job. Live browser execution, cancellation and recovery still need a separately authorised exercise. Keep this work independent from the supervised notebook so a researcher with a local run can use the notebook offline.
 
 A useful acceptance test is to close the browser during execution, reopen it, reconnect to the same job, and check the scheduler state before requesting cancellation or recovery. Verify that a retry has a new attempt ID and cannot duplicate completed work. A second machine should open the downloaded results without credentials or model weights.
 
