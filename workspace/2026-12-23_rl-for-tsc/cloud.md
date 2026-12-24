@@ -22,7 +22,13 @@ Use a checkout of the [review branch](https://github.com/ACabrejas/JunctionRL/tr
 
 The preview needs no Google account. It stores a proposed job locally and cannot submit it. The [development checks](https://github.com/ACabrejas/JunctionRL/actions/runs/51654202836) passed on Windows and Linux. A separate Windows check opened Linux Docker results twice through simulated transport and verified eight report files without loading model weights.
 
-Google sign-in and project billing are separate checks. On 24 December 2026, the CLI authenticated successfully. The research project was linked to the existing Free Trial account and the link was verified. The account was not upgraded. Service setup and the first live job still require approval. Before launching, check the remaining credit, expiry and coverage for every resource the trial would use.
+## London trial setup · 24 December 2026
+
+The research project uses the existing Free Trial account. The operator enabled the required services in Google Cloud and created a private regional bucket and Docker repository in London. The dedicated worker can report Batch status, write logs, use objects in that bucket and read images from that repository. Use this worker for the trial. The default Compute account has broader permissions.
+
+The [Linux build](https://github.com/ACabrejas/JunctionRL/actions/runs/51662538087) tested the CPU container from revision `856dc61`. All eleven layer digests and the image configuration matched after transfer to Artifact Registry. The registry manifest is `sha256:aad42179e51ccb5c3dc9613aa9bc111e0deac25b3881cdf7331cd2a32e4cb918`.
+
+The proposed first job remains **prepared locally**. It collects one synthetic episode of 12 simulated seconds at the protected crossing. There is no training or automatic retry. Check the operator’s local receipt, trial credit coverage and cleanup window before authorising submission. The Docker test establishes what ran in CI. Live Batch behaviour remains unverified.
 
 ## What the Linux check established
 
