@@ -25,4 +25,4 @@ junctionrl validate-checkpoints --run runs/experiment
 
 In the unmodified exercise, `checkpoint-validation.json` should list four checkpoints for seed 40. Check the mean queue and admission totals before choosing a policy. To recover after an interruption, run `junctionrl resume --run runs/experiment`. Resume uses the last committed checkpoint and can repeat unfinished work.
 
-Read [method compatibility](https://github.com/ACabrejas/JunctionRL/blob/v0.2.2/docs/methods.md), [policy inputs](https://github.com/ACabrejas/JunctionRL/blob/v0.2.2/docs/inputs.md) and [runner settings](https://github.com/ACabrejas/JunctionRL/blob/v0.2.2/docs/runner-reference.md) before changing the action space, reward or recording profile.
+Read [method compatibility](https://github.com/ACabrejas/JunctionRL/blob/v0.3.0/docs/methods.md), [policy inputs](https://github.com/ACabrejas/JunctionRL/blob/v0.3.0/docs/inputs.md) and [runner settings](https://github.com/ACabrejas/JunctionRL/blob/v0.3.0/docs/runner-reference.md) before changing the action space, reward or recording profile.

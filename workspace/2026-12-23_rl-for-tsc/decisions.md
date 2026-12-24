@@ -1,8 +1,20 @@
 # Engineering decisions
 
-## Why does Batch review open offline by default?
+## Who decides what runs?
 
-Two variants can have the same study name and different traffic draws. An operator needs time to check which files, image and destination a request will use. In 0.2.2 a saved review binds those choices to an attempt. A lost connection can leave a submitted job running, so the next action is to check that attempt before creating another. The [cloud guide](cloud.md) separates local review, live confirmation and evidence import.
+The researcher sets the question and accepts the design. Their external AI client translates the brief into explicit configurations and interprets the returned measurements. JunctionRL checks the settings and calculates the results. This lets a second reader inspect the same plan, files and comparisons without the original conversation.
+
+One approval covers the reviewed local study, including its variants and learner seeds. A change of destination, configuration or requested metric requires a new preview. The study ID lets the runner detect a change. Human consent depends on the host's command permissions. A client with unrestricted shell access can invoke training directly. Keep approval in the host and restrict access to private files.
+
+## Why keep the offline comparison helper?
+
+A researcher tracing one delayed green may already know exactly which interval to change. The [notebook exercise](README.md) binds the selected evidence, saved revision and measurement to that question. Its fixed rules work offline without a model. A reviewer can accept a proposal as a draft while leaving the worker idle. If commentary fails, the verified measurements remain available. The researcher can inspect them and decide whether another study is warranted.
+
+## Why require a separate cloud approval?
+
+A local study ID says nothing about the price of a remote VM. The [Batch operator](cloud.md) checks the workspace setting and the estimated gross cost of each attempt before staging files. Spending starts off, with a zero limit. Credits affect the eventual invoice and can expire. Counting gross commitments before credits lets the operator check all variants and retries against one allowance.
+
+A failed connection can leave a job running. Reopen the existing attempt and check the provider state before considering recovery. Turning spending off prevents new commitments while preserving access to cancellation. An estimate cannot guarantee a final bill.
 
 ## Why compare scheduled routes in 0.2.1?
 

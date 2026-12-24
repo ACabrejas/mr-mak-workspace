@@ -1,5 +1,15 @@
 # Changes
 
+## JunctionRL 0.3.0
+
+Use an existing AI client to [plan a study](README.md), correct its settings and review the workload before approving one local run. The new `junctionrl study` commands and `junctionrl.study` Python interface expose the same plan, job and evidence. Open **Local jobs → Inspect study** in the same workspace to check what ran. The researcher decides whether to start a follow-up.
+
+The illustrated notebook lesson uses an offline comparison helper. Start from two recorded signal intervals, save the evidence and review a change in decision frequency. The helper uses fixed rules and runs without a model.
+
+[Cloud training](cloud.md) now covers **Settings → Cloud → Allow cloud spending**. The choice persists per workspace and starts off with a zero limit. Live Batch remains experimental. Its current controls use simulated provider responses for verification.
+
+Use the environment that started an earlier job to finish or recover it. Open a copy of the complete run folder in a fresh 0.3.0 workspace. A training decision needs its original episode recording for citation.
+
 ## JunctionRL 0.2.2 · 24 December 2026
 
 - [Batch preview](cloud.md) saves the proposed job and its target locally. Reopen **Local jobs → Batch history** to compare the seeds, resources and destination with the original plan.
@@ -66,4 +76,4 @@ The optional downstream occupancy reward now uses the lane fraction reported by 
 
 The previous revision added the five complex junctions and the YAML experiment runner. It replaced the historical Vissim controllers with an optional COM adapter. The original research is preserved separately.
 
-[Repository change history](https://github.com/ACabrejas/JunctionRL/blob/v0.2.2/docs/changes.md)
+[Repository change history](https://github.com/ACabrejas/JunctionRL/blob/v0.3.0/docs/changes.md)

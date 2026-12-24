@@ -1,6 +1,8 @@
 # Get oriented in JunctionRL
 
-For JunctionRL 0.2.2, open **Release & backlog**. The **Release validation** tab contains the earlier 1,500-episode learning checks. If you are new to the project, start with **Project overview**. Pick **Request a stage** and then **Apply the signal clock** to follow an instruction from the controller to the road. The same controls work without a simulator installed.
+If you are new to the project, start with **Project overview**. Pick **Request a stage** and then **Apply the signal clock** to follow an instruction from the controller to the road. The same controls work without a simulator installed.
+
+In **Release & backlog**, try the JunctionRL 0.3.0 walkthrough with your own AI client or follow a recorded decision using the offline comparison helper. Both exercises let you review a plan before starting a study. **Cloud training** explains how to keep the review offline. **Release validation** contains the earlier 1,500-episode learning checks.
 
 ## Try one complete exercise
 
@@ -20,4 +22,4 @@ For JunctionRL 0.2.2, open **Release & backlog**. The **Release validation** tab
 
 **Explorer** and **Studies A to C** use historical runs. **Diagnostics** uses separate software checks. See **Release & backlog** for the settings and verification status.
 
-The checkout builds its PDF at `dist/JunctionRL-manual.pdf`. The wiki copy is linked in **Project overview**. Build the [offline HTML guide](https://github.com/ACabrejas/JunctionRL/blob/v0.2.2/docs/site.md) to read it from `.venv/site/index.html`.
+The checkout builds its PDF at `dist/JunctionRL-manual.pdf`. The wiki copy is linked in **Project overview**. Build the [offline HTML guide](https://github.com/ACabrejas/JunctionRL/blob/v0.3.0/docs/site.md) to read it from `.venv/site/index.html`.

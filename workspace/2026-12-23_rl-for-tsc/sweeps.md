@@ -50,4 +50,4 @@ Open `sweep-results/summary.json` and look for the status of each task. The trai
 
 To recover, repeat the command with the same plan and directory. Completed tasks keep their receipts. You can change the worker count when restarting. Changes to tasks, seeds or training settings belong in a new output directory.
 
-The [worker reference](https://github.com/ACabrejas/JunctionRL/blob/v0.2.2/docs/sweeps.md) covers JSON paths, the Python API and the Linux container recipe. The Ubuntu trial recovered after a forced stop, then reused all completed tasks under a different mount. See **Cloud training** for the build identity and exit codes.
+The [worker reference](https://github.com/ACabrejas/JunctionRL/blob/v0.3.0/docs/sweeps.md) covers JSON paths, the Python API and the Linux container recipe. The Ubuntu trial recovered after a forced stop, then reused all completed tasks under a different mount. See **Cloud training** for the build identity and exit codes.

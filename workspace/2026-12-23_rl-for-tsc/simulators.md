@@ -5,8 +5,8 @@ For the shortest path through a complete experiment, use **SUMO**. Start with **
 | Simulator | Exercise | What to verify |
 | --- | --- | --- |
 | SUMO | `junctionrl.simulators.sumo.make_env` selects a packaged layout | Check the installed backend and version before repeating an experiment |
-| UXsim | Run the [fixed-plan replay](https://github.com/ACabrejas/JunctionRL/blob/v0.2.2/docs/uxsim.md) or the [offset exercise](https://github.com/ACabrejas/JunctionRL/blob/v0.2.2/docs/corridor.md) | Read the timing and link-transfer conventions before comparing outcomes with SUMO |
-| PTV Vissim | Use the [experimental Gymnasium adapter](https://github.com/ACabrejas/JunctionRL/blob/v0.2.2/docs/vissim.md) with a licensed Windows installation and an existing network | Confirm controller and signal IDs, compatible movements, queue readings and shutdown in the live application |
+| UXsim | Run the [fixed-plan replay](https://github.com/ACabrejas/JunctionRL/blob/v0.3.0/docs/uxsim.md) or the [offset exercise](https://github.com/ACabrejas/JunctionRL/blob/v0.3.0/docs/corridor.md) | Read the timing and link-transfer conventions before comparing outcomes with SUMO |
+| PTV Vissim | Use the [experimental Gymnasium adapter](https://github.com/ACabrejas/JunctionRL/blob/v0.3.0/docs/vissim.md) with a licensed Windows installation and an existing network | Confirm controller and signal IDs, compatible movements, queue readings and shutdown in the live application |
 
 The Vissim integration has automated checks with mock COM objects. The earlier Vissim research implementation in the private archive is historical. Single Cross Triple and the eight-stage SUMO crossroads use different geometry and signal definitions.
 

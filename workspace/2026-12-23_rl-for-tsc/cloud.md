@@ -1,34 +1,55 @@
 # Cloud and cluster execution
 
-## What can I run in JunctionRL 0.2.2?
+## What can I run in JunctionRL 0.3.0?
 
-The workbench runs CPU studies on your own machine. It also exports one reviewed variant at a time for Google Cloud Batch or Slurm. Inspecting the files is free of scheduler activity. Submitting a job may incur charges.
+The Workbench runs CPU studies on your own machine. It can export a reviewed variant for Google Cloud Batch or Slurm. The [external study interface](README.md) also prepares one Batch variant at a time for a junction. Local studies can include other network types. Slurm support ends at export.
 
-From the [source archive](https://github.com/ACabrejas/JunctionRL/releases/tag/v0.2.2), start in the directory containing `examples`. With the deployment extra installed, try
+The examples below stay on your computer. Leave **Settings → Cloud → Allow cloud spending** off. This is the default in each new workspace, including workspaces on machines with Google credentials or promotional credits.
+
+![Cloud spending is off even with a saved limit of GBP 5.25.](media/cloud-settings.png)
+
+From the [source archive](https://github.com/ACabrejas/JunctionRL/releases/tag/v0.3.0), start in the directory containing `examples`. With the deployment extra installed, try
 
 ```sh
-python -m pip install "junctionrl[deploy]==0.2.2"
+python -m pip install "junctionrl[deploy]==0.3.0"
 junctionrl-deploy --config examples/configs/matched-9s.yaml --target batch --out batch-review
 junctionrl-deploy --config examples/configs/matched-9s.yaml --target slurm --out slurm-review
 ```
 
 Open each `plan.json`. Compare the three learner seeds and the ordered training, validation and evaluation traffic lists against the YAML. Review CPU, memory, time limits and output storage before considering submission. These commands only create local files.
 
-The [experimental Batch operator](https://github.com/ACabrejas/JunctionRL/blob/v0.2.2/docs/deployment.md) keeps a journal of the reviewed plan, scheduler handles and attempts. If submission times out, reconnect to the recorded job before trying anything else. On retrieval, check the report and verify that the models and recordings you need are present before removing the remote copy.
+The [experimental Batch operator](https://github.com/ACabrejas/JunctionRL/blob/v0.3.0/docs/deployment.md) keeps a journal of the reviewed plan, scheduler handles and attempts. If submission times out, reconnect to the recorded job before trying anything else. On retrieval, check the report and verify that the models and recordings you need are present before removing the remote copy.
 
 ## Review one job offline
 
-Install `junctionrl[gui]==0.2.2` and start the workbench with `junctionrl-gui --workspace my-study --batch-preview`. The [workbench lesson](https://github.com/ACabrejas/JunctionRL/blob/v0.2.2/docs/gui.md#6-preview-one-google-batch-job-offline) provides fictional identifiers. In **Study**, add a six-second alternative to the nine-second baseline. Under **Review & jobs → Review Batch**, choose **Variant 1**. The receipt counts it as the second entry because **Baseline** comes first.
+Install `junctionrl[gui]==0.3.0` and start the workbench with `junctionrl-gui --workspace my-study --batch-preview`. The [workbench lesson](https://github.com/ACabrejas/JunctionRL/blob/v0.3.0/docs/gui.md#6-preview-one-google-batch-job-offline) provides fictional identifiers. In **Study**, add a six-second alternative to the nine-second baseline. Under **Review & jobs → Review Batch**, choose **Variant 1**. The receipt counts it as the second entry because **Baseline** comes first.
 
 Choose **Prepare review**. Expand **Reviewed YAML and deployment files** and compare the ordered seeds in `config.yaml` with the study. Check machine size, duration and destination in `job.json`. Reopen the same workspace and find **Local jobs → Batch history**. Preview requires no Google account and cannot submit a job.
 
+## Which spending controls apply?
+
+The normal Workbench saves **Allow cloud spending** and a maximum per investigation in the workspace. Reopening that workspace restores both settings. A new workspace starts with a limit of zero. Check what an external client can see with `junctionrl study batch budget --workspace my-study`. The study interface can read the setting. Only a trusted operator should edit it or record the gross estimate. Restrict shell access separately for clients that can run arbitrary commands.
+
+| Setting | Effect on the Batch operator |
+| --- | --- |
+| Off | Blocks new billable submissions and retries, even if a positive limit was saved. Local studies, offline review and history remain available. |
+| On, zero limit | Allows settings review. The operator still cannot submit. |
+| On, positive limit | Each attempt needs an estimate in the billing currency, sufficient remaining allowance and fresh operator confirmation. |
+| Preview-only session | Provider commands stay unavailable for the whole session, whatever the workspace setting. |
+
+For example, a £5 limit with £3.50 already committed leaves £1.50 for the investigation. A £2 retry would exceed it even if credits are expected to cover the invoice. Pending, completed and cancelled attempts still count. For direct Python use, keep the same workspace and study definition ID across variants. An unlinked job has its own allowance.
+
+The [spending guide](https://github.com/ACabrejas/JunctionRL/blob/v0.3.0/docs/cloud-budget.md) explains how to record assumptions and estimates in EUR, GBP or USD. The ledger counts estimated commitments. Actual provider charges depend on resources, storage and transfers. Switching off leaves running jobs and existing charges in place. The workspace setting cannot constrain direct provider commands, Slurm or Colab.
+
 ## When can a browser action incur charges?
 
-The experimental `--batch-live` mode uses the local Google Cloud CLI. Its browser tests used simulated provider responses. Start it only with an authorised identity, a private workspace and approved resources. Follow the [live procedure](https://github.com/ACabrejas/JunctionRL/blob/v0.2.2/docs/gui.md#7-use-google-batch-with-explicit-approval). Never use the preview placeholders for a live job.
+Live Google Batch remains experimental. The current spending checks use simulated provider responses. The historical London trial below used an earlier Python build. It provides evidence for one collection job only.
 
-1. Review one CPU variant and obtain approval for that attempt and its expected costs. **Submit live job** transfers files and requests execution after you enter the attempt ID and confirm. The time limit does not cap the bill.
-2. Closing the browser leaves the job running. Reopen **Batch history** and select **Refresh status**. If submission timed out, reconcile that attempt before considering a retry. After cancellation, refresh until the provider confirms the outcome.
-3. For a successful job, copy the archive basename from the log into **Retrieve and verify**. Check the digest before importing trusted evidence. Import leaves the model files unopened. Downloads and retained storage can incur charges.
+For separately authorised work, follow the [live procedure](https://github.com/ACabrejas/JunctionRL/blob/v0.3.0/docs/gui.md#7-use-google-batch-with-explicit-approval). The `--batch-live` flag permits provider commands under the local Google Cloud CLI identity. Starting that session leaves spending permissions unchanged.
+
+1. Confirm the project, region, image, service account, files, gross estimate and remaining allowance for this attempt. A changed setting invalidates the previous approval. With the study API, the approved digest comes from `budget.approval`. The file review digest identifies the attempt for pricing. It cannot authorise submission.
+2. Submitting uploads the reviewed inputs and requests execution. Closing the browser leaves the remote job running. Reopen **Batch history** and select **Refresh status**. Reconcile a timeout against that attempt before taking further action. Cancellation remains available in a live session after spending is switched off. Refresh until the provider confirms the outcome.
+3. For a successful job, copy the archive basename from its log into **Retrieve and verify**. Check the digest before importing trusted evidence. Import leaves model files unopened. Downloads and retained storage can incur charges.
 
 ## London trial · 24 December 2026
 
@@ -51,7 +72,7 @@ A forced stop returned 137. Recovery and repeat execution returned 0, while a de
 
 ## Before live deployment
 
-Verify the project, service account, eligible credits and their expiry, image digest, storage, log retention and cleanup responsibility. Require explicit approval for external transfers and execution. Stop at local export if zero additional expenditure cannot be assured.
+Verify the project, service account, eligible credits and their expiry, image digest, storage, log retention and cleanup responsibility. Require explicit approval for external transfers and execution. Under a zero-spend mandate, stop at local review even when credits are available.
 
 ## Historical Linux exercise · 0.1.0
 
@@ -63,7 +84,7 @@ The next run mounted the same files at `/relocated` and returned 0. The summary 
 
 ## Try the optional Colab workflow
 
-Start locally with **First run**. The [parallel and cloud notebook](https://github.com/ACabrejas/JunctionRL/blob/v0.2.2/examples/parallel_and_cloud.ipynb) also includes a small CPU experiment for Colab. A managed runtime can stop before a long run finishes. This project has yet to verify the live Colab workflow.
+Start locally with **First run**. The [parallel and cloud notebook](https://github.com/ACabrejas/JunctionRL/blob/v0.3.0/examples/parallel_and_cloud.ipynb) also includes a small CPU experiment for Colab. A managed runtime can stop before a long run finishes. This project has yet to verify the live Colab workflow.
 
 1. In the cloud notebook, select a CPU runtime. Set `CLOUD_CHECKOUT` to an approved public checkout at the revision you intend to run.
 2. Read the installation cell before enabling `INSTALL_ON_COLAB`. It installs the experiment tools and uses headless SUMO through TraCI on Linux.
@@ -72,4 +93,4 @@ Start locally with **First run**. The [parallel and cloud notebook](https://gith
 
 Use public source and synthetic traffic in the managed runtime. Keep private run records, licensed network files and credentials in their approved environments. A verified Windows libsumo replay recipe still needs its supported local setup.
 
-Read the [Colab walkthrough](https://github.com/ACabrejas/JunctionRL/blob/v0.2.2/docs/cloud.md), [local worker guide](https://github.com/ACabrejas/JunctionRL/blob/v0.2.2/docs/sweeps.md) and [resource estimate](https://github.com/ACabrejas/JunctionRL/blob/v0.2.2/docs/performance.md).
+Read the [Colab walkthrough](https://github.com/ACabrejas/JunctionRL/blob/v0.3.0/docs/cloud.md), [local worker guide](https://github.com/ACabrejas/JunctionRL/blob/v0.3.0/docs/sweeps.md) and [resource estimate](https://github.com/ACabrejas/JunctionRL/blob/v0.3.0/docs/performance.md).

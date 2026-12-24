@@ -1,6 +1,6 @@
 # Future work
 
-The first section collects research proposals. The software plans cover portable replay, remote execution and supervised research assistance.
+The first section collects research proposals. The software plans cover portable replay, remote execution and extensions to the workbench.
 
 The three working papers use one synthetic junction and a single demand profile. The proposed studies would require fresh traffic and independent training runs. The separate release validation exercise checks the learning pipeline.
 
@@ -28,29 +28,19 @@ Detect the operating system, installed SUMO version and active backend at runtim
 
 **Acceptance test.** On each platform, compare an uninterrupted run with a fresh replay of the same seed and actions. Check vehicles, signals, observations and rewards through arrivals, lane changes and congestion. Repeat the original action after a branch and verify that continuing the main trajectory gives the reference result. Record the first divergence, backend, version and runtime. Test cross-platform replay separately before moving a Windows reference to Linux.
 
-## Follow-up checks for remote execution
+## Software verification backlog
 
-The [London trial](cloud.md) used the Python operator for a short collection job. Live browser execution, cancellation and recovery still need a separately authorised exercise. Keep this work independent from the supervised notebook so a researcher with a local run can use the notebook offline.
+1. **Keep the external client exercise reproducible.** On each release candidate, use a clean install and a fresh brief. Check discovery, a correction, an unsupported configuration and the revised workload. For an authorised local fixture, compare the agent's cited figures with the saved evidence. Remove one required file from a disposable copy and confirm that the affected comparison is withheld. Keep verification separate from scientific training campaigns.
+2. **Retain offline spending checks.** A new workspace must block a credit-funded job. After a simulated approval, switch spending off, reopen the workspace and replay the old request. Check that no provider upload occurs, cancellation remains possible in live mode and older approvals stay invalid after re-enabling. Include two variants competing for the remaining allowance.
+3. **Verify live recovery only with separate approval.** The [London trial](cloud.md) used an earlier Python operator. A future browser exercise should reconnect to a known job after a disconnect, verify scheduler status, exercise cancellation and retrieve a successful archive. Any retry needs a new estimate, attempt ID and approval. Verify the downloaded evidence on another machine without credentials or model weights.
 
-A useful acceptance test is to close the browser during execution, reopen it, reconnect to the same job, and check the scheduler state before requesting cancellation or recovery. Verify that a retry has a new attempt ID and cannot duplicate completed work. A second machine should open the downloaded results without credentials or model weights.
+## Candidate improvements to the workbench
 
-## 0.3 · Review an agent’s proposed experiment
+The current [notebook lesson](README.md) covers one local investigation. The following ideas need separate assessment before work begins.
 
-Start with an observed delay between a request and a change of signal. Save the decision, the question and a proposed measurement in the notebook. Ask an agent to compare six- and nine-second intervals with paired demand. The reviewer should see the settings, traffic seeds, workload, expected outcome and uncertainties before accepting a new draft.
-
-Try editing the underlying study while the proposal is open. A stale proposal should be refused. Accepting a corrected draft must leave execution idle until an operator separately authorises the exact revision, target and budget. Preserve the original evidence, corrections, contrary observations and conclusions.
-
-### Possible later additions
-
-| Task | What the user could do |
-| --- | --- |
-| Prepare a scenario | Inspect layouts, turns, signal stages, demand, fleets and pedestrian service. Open SUMO’s network editor for geometry changes. |
-| Configure a controller | Choose a classical rule or learning method, inspect observation features and reward formulas, and check which combinations the simulator supports. |
-| Plan a study | Edit seeds, budgets, sweeps and worker limits. Estimate time and storage. Save the configuration and review the equivalent command before launch. |
-| Manage execution | Start, interrupt and resume jobs. Follow progress, updates and checkpoint creation. Keep simulations in separate worker processes. |
-| Analyse results | Compare validation and held-out measurements, review diagnostics, inspect paired traffic outcomes and export figures, tables or films. |
-| Work with recorded data | Validate and combine collections, check coverage, split related trajectories together, relabel rewards and configure offline learning. |
-| Examine alternatives | Select a supported decision, verify its reconstruction and compare alternative actions over a common time horizon. |
+- Compare the distribution of served waits alongside superseded and unserved counts. Check whether a shorter mean hides a longer tail on an individual approach.
+- Let a researcher inspect a collection before choosing an offline learning split. Show gaps in coverage and keep related trajectories together.
+- Where replay has passed the platform checks, let a researcher inspect the evidence for a reconstructed decision before comparing feasible alternatives.
 
 ### Engineering constraints
 
