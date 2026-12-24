@@ -1,6 +1,6 @@
 # Future work
 
-The first section collects research proposals. The software proposals cover portable replay and a graphical interface.
+The first section collects research proposals. The software plans cover portable replay, remote execution and supervised research assistance.
 
 The three working papers use one synthetic junction and a single demand profile. The proposed studies would require fresh traffic and independent training runs. The separate release validation exercise checks the learning pipeline.
 
@@ -28,21 +28,17 @@ Detect the operating system, installed SUMO version and active backend at runtim
 
 **Acceptance test.** On each platform, compare an uninterrupted run with a fresh replay of the same seed and actions. Check vehicles, signals, observations and rewards through arrivals, lane changes and congestion. Repeat the original action after a branch and verify that continuing the main trajectory gives the reference result. Record the first divergence, backend, version and runtime. Test cross-platform replay separately before moving a Windows reference to Linux.
 
-## Software proposal · Graphical interface
+## 0.2.2 · Run a study remotely
 
-**Consider for v0.2 or later.** Design and implementation are outside the first release. Existing SUMO-GUI playback, notebooks and HTML reports remain available.
+The local workbench arrived in 0.2.0. It already opens recorded decisions, compares learners, manages local jobs and exports scheduler recipes. The next exercise starts with a verified local plan and a separate decision to use Google Batch. Check a real submission, retrieve the results and confirm cleanup within the authorised budget. Then connect the remote workbench controls and repeat the exercise.
 
-### Which problem would it solve?
+A useful acceptance test is to close the browser during execution, reopen it, reconnect to the same job, and check the scheduler state before requesting cancellation or recovery. Verify that a retry has a new attempt ID and cannot duplicate completed work. A second machine should open the downloaded results without credentials or model weights.
 
-A researcher opening a saved experiment may have several learner seeds, several checkpoints for each learner and thousands of recorded decisions. Suppose the researcher wants to know why a request for a new green left the original movement in service. Today that investigation involves finding the correct run, locating its dataset, identifying the relevant decision and checking the signal timings. An experiment browser could put the request, the signal that actually ran and the applicable constraint on one timeline.
+## 0.3 · Review an agent’s proposed experiment
 
-Review the first release’s usability findings before committing to a graphical application. If researchers can complete these tasks easily with the manual and existing tools, defer the work. If they repeatedly lose track of which data belong to which model, trial a local browser with the following exercise.
+Start with an observed delay between a request and a change of signal. Save the decision, the question and a proposed measurement in the notebook. Ask an agent to compare six- and nine-second intervals with paired demand. The reviewer should see the settings, traffic seeds, workload, expected outcome and uncertainties before accepting a new draft.
 
-### First exercise
-
-Open an existing run without starting SUMO or loading model weights. Select a learner and a checkpoint. Find a recorded decision and inspect the observed queues, requested stage, executed signal intervals and reward measurements. Recalculate a supported reward and compare it with the recorded score. Open the matching report. Where playback is available, ask before loading a trusted checkpoint and launch the existing simulator viewer.
-
-Check that the browser leaves the original files unchanged. Compare its readings with the command line on Windows and Linux. A missing dataset, a stale evaluation or an unsupported playback configuration should explain what the reader can still inspect.
+Try editing the underlying study while the proposal is open. A stale proposal should be refused. Accepting a corrected draft must leave execution idle until an operator separately authorises the exact revision, target and budget. Preserve the original evidence, corrections, contrary observations and conclusions.
 
 ### Possible later additions
 

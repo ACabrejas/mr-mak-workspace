@@ -21,4 +21,4 @@ python -m junctionrl.watch --run runs/morning/queue_sum --policy-seed 41 --seed 
 python -m junctionrl.watch --run runs/morning/queue_squared --policy-seed 41 --seed 1001 --gui
 ```
 
-Use them only if the original `runs/morning` files are available. The squared reward puts a larger penalty on long individual queues. A single learner seed per objective cannot show how the comparison changes across retraining runs. See [playback settings](https://github.com/ACabrejas/Vissim_RL_Traffic_Lights_Control/blob/shareable-tsc/docs/watch.md).
+Use them only if the original `runs/morning` files are available. The squared reward puts a larger penalty on long individual queues. A single learner seed per objective cannot show how the comparison changes across retraining runs. See [playback settings](https://github.com/ACabrejas/JunctionRL/blob/v0.2.1/docs/watch.md).

@@ -1,12 +1,24 @@
 # Changes
 
-## JunctionRL · 24 December
+## JunctionRL 0.2.1 · 24 December 2026
+
+- **First run** covers the local browser and terminal lessons. **Project overview** shows the designer and the signal inspector.
+- The comparison view now checks scheduled SUMO routes. Two runs can have the same number of vehicles while sending them through different turns. Older runs show a warning when route fingerprints are absent.
+- Validation follows the checkpoints that training committed. A local receipt preserves the study, attempt and reviewed YAML digest. Use `junctionrl verify-report --run PATH` after moving a report.
+- **Cloud training** explains the experimental Batch operator, download checks and the verified Linux-to-Windows workflow. Remote GUI controls and a live provider trial are planned for 0.2.2.
+- See [the release](https://github.com/ACabrejas/JunctionRL/releases/tag/v0.2.1) and **Release & backlog** for the tested revision, limitations and next steps.
+
+## JunctionRL 0.2.0 · Local workbench
+
+The browser brought study design, CPU training, cancellation, recovery, chart inspection, individual signal decisions and offline scheduler export into one workspace. Read the [0.2.0 release notes](https://github.com/ACabrejas/JunctionRL/releases/tag/v0.2.0) for the original scope.
+
+## JunctionRL 0.1.0 · Earlier validation
 
 The **Release validation** tab now links to the nine-page report and shows the results on fresh traffic. In **Matched playback**, use the two example buttons to see when identical observations conceal different traffic and when different requests produce the same lights.
 
-All eight [release checks](https://github.com/ACabrejas/Vissim_RL_Traffic_Lights_Control/actions/runs/51611563975) passed on `e264d061`. The Linux image completed the interruption and relocation trial. **Cloud training** records the exact revision, image ID and commands. The scheduler integrations are separate work.
+All eight [release checks](https://github.com/ACabrejas/JunctionRL/actions/runs/51611563975) passed on `e264d061`. The Linux image completed the interruption and relocation trial. **Cloud training** retains the historical exercise.
 
-The release sprint introduces the JunctionRL name, a migration path from the former Python package and a new introductory lesson. The lesson follows one decision at the protected crossroads from a request at second 45 to the measured queue at second 54. Use **Release & backlog** for the candidate and **Release validation** to see why the comparison includes drivers who could not enter the road.
+The release sprint introduces the JunctionRL name, a migration path from the former Python package and a new introductory lesson. The lesson follows one decision at the protected crossroads from a request at second 45 to the measured queue at second 54. Use **Release & backlog** for the current release and **Release validation** to see why the comparison includes drivers who could not enter the road.
 
 The independent exercises found three missing steps. The offline lesson now opens the directory created by collection. The controller exercise follows a full episode until it has observed an actual queue. The signal chapter checks the lamps against an eight-second minimum green and five seconds of clearance.
 
@@ -48,4 +60,4 @@ The optional downstream occupancy reward now uses the lane fraction reported by 
 
 The previous revision added the five complex junctions and the YAML experiment runner. It replaced the historical Vissim controllers with an optional COM adapter. The original research is preserved separately.
 
-[Repository change history](https://github.com/ACabrejas/Vissim_RL_Traffic_Lights_Control/blob/shareable-tsc/docs/changes.md)
+[Repository change history](https://github.com/ACabrejas/JunctionRL/blob/v0.2.1/docs/changes.md)

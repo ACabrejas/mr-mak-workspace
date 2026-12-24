@@ -1,5 +1,7 @@
 # How to read the release validation
 
+This page records the original 0.1.0 learning study. For the 0.2.1 installation, recovery and comparison checks, see **Release & backlog**.
+
 Open the [validation report](media/validation.pdf) for the learning curves, optimiser traces and evaluation figures. Use **Matched playback** to step through the same traffic under two controllers. The buttons below the clock jump to examples where the distinction between a request and the resulting signal matters.
 
 We ran 24 learners for 1,500 complete episodes each. Across all 24 runs the mean queue was lower in the final 100 episodes than in the first 100. All 24 also lost less time on the eight validation schedules at the final checkpoint than at episode 250. These checks show that the policies changed in a useful direction. Neither tells us which input treatment to choose for fresh traffic.

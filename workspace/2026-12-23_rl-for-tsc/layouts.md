@@ -14,7 +14,7 @@ Choose **Network gallery → Protected crossroads**. Select stage 0, then stage 
 | 4 | `skewed_arterial` | 10 | 18 | Skewed geometry, dual left turns and overlapping movements |
 | 5 | `five_leg` | 12 | 18 | A fifth approach and 22 controlled lane connections |
 
-The [junction guide](https://github.com/ACabrejas/Vissim_RL_Traffic_Lights_Control/blob/shareable-tsc/docs/junctions.md) explains the lane assignments, turn shares and fixed plans. SUMO generates the network from the road definitions and the toolkit checks candidate greens against the resulting conflicts. These designs are synthetic. They do not recreate the original Vissim intersections.
+The [junction guide](https://github.com/ACabrejas/JunctionRL/blob/v0.2.1/docs/junctions.md) explains the lane assignments, turn shares and fixed plans. SUMO generates the network from the road definitions and the toolkit checks candidate greens against the resulting conflicts. These designs are synthetic. They do not recreate the original Vissim intersections.
 
 ## Choose a simpler junction or a corridor
 
@@ -23,6 +23,6 @@ The [junction guide](https://github.com/ACabrejas/Vissim_RL_Traffic_Lights_Contr
 | Two-stage crossroads | `single_cross`, `short_blocks`, `right_turns`, `arterial_lanes` | Approach length, turn share and lane count |
 | T-junction and corridors | `tee`, `pair`, `short_pair`, `arterial3` | Spacing, signal offsets and downstream storage |
 
-Choose `urban_t` for three selectable stages or `tee` for the two-stage corridor interface. The five named profiles are `balanced`, `arterial`, `tidal`, `near_saturation` and `overnight`. The [experiment configuration](https://github.com/ACabrejas/Vissim_RL_Traffic_Lights_Control/blob/shareable-tsc/docs/experiments-runner.md) also accepts hourly demand bins by approach.
+Choose `urban_t` for three selectable stages or `tee` for the two-stage corridor interface. The five named profiles are `balanced`, `arterial`, `tidal`, `near_saturation` and `overnight`. The [experiment configuration](https://github.com/ACabrejas/JunctionRL/blob/v0.2.1/docs/experiments-runner.md) also accepts hourly demand bins by approach.
 
-[Two-stage crossroads](https://github.com/ACabrejas/Vissim_RL_Traffic_Lights_Control/blob/shareable-tsc/docs/layouts.md) · [Corridor geometry](https://github.com/ACabrejas/Vissim_RL_Traffic_Lights_Control/blob/shareable-tsc/docs/corridor-network.md) · [Demand profiles](https://github.com/ACabrejas/Vissim_RL_Traffic_Lights_Control/blob/shareable-tsc/docs/experiments.md)
+[Two-stage crossroads](https://github.com/ACabrejas/JunctionRL/blob/v0.2.1/docs/layouts.md) · [Corridor geometry](https://github.com/ACabrejas/JunctionRL/blob/v0.2.1/docs/corridor-network.md) · [Demand profiles](https://github.com/ACabrejas/JunctionRL/blob/v0.2.1/docs/experiments.md)

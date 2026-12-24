@@ -1,38 +1,42 @@
 # Cloud and cluster execution
 
-## Verified Linux image · 24 December 2026
+## What can I run in JunctionRL 0.2.1?
 
-The [Linux container job](https://github.com/ACabrejas/Vissim_RL_Traffic_Lights_Control/actions/runs/51611563975/job/159524854041) built the source from a clean checkout of [JunctionRL e264d061](https://github.com/ACabrejas/Vissim_RL_Traffic_Lights_Control/tree/e264d06164e8a299ce08bcbc64a7a620e3083e1f). The build used Python 3.12 on Debian Bookworm, PyTorch 2.16.0+cpu and SUMO 1.29.0 through TraCI. The image passed dependency checks, loaded the earlier import name, located the demonstration network and dashboard and ran the headless binaries.
+The workbench runs CPU studies on your own machine. It also exports one reviewed variant at a time for Google Cloud Batch or Slurm. Inspecting the files is free of scheduler activity. Submitting a job may incur charges.
 
-| Build record | Value |
-| --- | --- |
-| Git revision | `e264d06164e8a299ce08bcbc64a7a620e3083e1f` |
-| Local image ID in CI | `sha256:3bc8e4be467a018375baba6a3999657e811afc89e6ea06be27f3cc77db3e6cfb` |
-| Size reported by Docker | 619,292,304 bytes |
-| Working directory | `/work`, writable bind mount |
-| Execution | Two CPUs, runs with one and two workers, one thread per numerical library |
+From the [source archive](https://github.com/ACabrejas/JunctionRL/releases/tag/v0.2.1), start in the directory containing `examples`. With the deployment extra installed, try
 
-The job built a temporary image and published no registry tag. The ID identifies that specific build. Rebuilding later can resolve different packages. The image size alone cannot tell you how much memory or storage a study will need. Start with one worker and measure a short run with the desired recording profile.
+```sh
+python -m pip install "junctionrl[deploy]==0.2.1"
+junctionrl-deploy --config examples/configs/matched-9s.yaml --target batch --out batch-review
+junctionrl-deploy --config examples/configs/matched-9s.yaml --target slurm --out slurm-review
+```
 
-## Follow an interrupted job
+Open each `plan.json`. Compare the three learner seeds and the ordered training, validation and evaluation traffic lists against the YAML. Review CPU, memory, time limits and output storage before considering submission. These commands only create local files.
+
+The [experimental Batch operator](https://github.com/ACabrejas/JunctionRL/blob/v0.2.1/docs/deployment.md) keeps a journal of the reviewed plan, scheduler handles and attempts. If submission times out, reconnect to the recorded job before trying anything else. On retrieval, check the report and verify that the models and recordings you need are present before removing the remote copy. Software tests used a simulated Google Cloud CLI. Live Batch and Slurm execution remain unverified. The 0.2.1 browser runs studies locally and exports scheduler recipes. Remote submission and monitoring from the browser are planned for 0.2.2.
+
+## What the Linux check established
+
+The [0.2.1 Docker job](https://github.com/ACabrejas/JunctionRL/actions/runs/51647859657/job/159646184083) built [e95a1ee](https://github.com/ACabrejas/JunctionRL/tree/e95a1eefd99db11def2f192c1b8f0db9e56078ad). This temporary image used Python 3.12, CPU PyTorch and SUMO 1.29.0 through TraCI. Docker reported 620,708,121 bytes and image ID `sha256:443e163b3f886b5e568954ea0561208a1184e1408412dd27941623f850ea2ba5`. No registry image was published.
+
+A forced stop returned 137. Recovery and repeat execution returned 0, while a deliberately failed task and its blocked dependent returned 1. After moving the Linux demo to Windows, the workbench reconstructed the rewards on all 32 decisions, including the last decision at 63 seconds with reward −167. All 20 non-model files retained their original digests. This exercise checks moving results between machines. Windows libsumo remains the supported backend for replaying a simulator state.
+
+## Before live deployment
+
+The **0.2.2** plan covers an authorised, bounded Batch trial and the remote workbench controls. Verify the project, service account, eligible credits and their expiry, image digest, storage, log retention and cleanup responsibility. Require explicit approval for external transfers and execution. Stop at local export if zero additional expenditure cannot be assured.
+
+## Historical Linux exercise · 0.1.0
+
+The earlier review used image `sha256:3bc8e4be467a018375baba6a3999657e811afc89e6ea06be27f3cc77db3e6cfb` at revision `e264d061`. Its [original CI record](https://github.com/ACabrejas/JunctionRL/actions/runs/51611563975/job/159524854041) records the first interruption test.
 
 The host supplied a JSON plan and kept the output directory. The test killed the container after the first PPO checkpoint. Docker returned 137. A fresh container recovered that checkpoint and reached episode 12, with all 12 episodes present in the training dataset. A separate collection, the run manifest and a held-out evaluation survived container removal.
 
 The next run mounted the same files at `/relocated` and returned 0. The summary pointed to the new directory and the completed task receipts retained their original timestamps. When opening a dataset from the host, join a relative entry in `datasets` to the directory containing `summary.json`. A separate plan deliberately requested an invalid training device. It returned 1 and recorded one failed training task and one blocked evaluation.
 
-Follow the [container exercise](https://github.com/ACabrejas/Vissim_RL_Traffic_Lights_Control/blob/e264d06164e8a299ce08bcbc64a7a620e3083e1f/docs/sweeps.md#build-and-run-a-local-linux-container) for the commands and the [dependency table](https://github.com/ACabrejas/Vissim_RL_Traffic_Lights_Control/blob/e264d06164e8a299ce08bcbc64a7a620e3083e1f/docs/cloud.md) before choosing a learner. The default image omits SB3-Contrib. Reconstructing and branching earlier decisions still requires the Windows libsumo setup described in **Replay**.
-
-## Optional deployment recipes
-
-The private deployment kit is in `%LOCALAPPDATA%\JunctionRL\Cloud\deploy` on the preparation machine. Open `README.md` for offline validation and recovery, `CHECKLIST.md` for acceptance evidence and `planning/cost-resource-planner.html` for editable estimates. The toolkit itself remains usable without a cloud account.
-
-Both recipes pin the same synthetic plan. One allocation runs two workers, each collecting one 12-second episode. The 15-minute limit covers the whole job. Batch stages work on local scratch and copies an archive to temporary cloud storage. Slurm uses a dedicated persistent directory. A timeout can prevent archive delivery.
-
-**Eight offline tests passed.** They cover configuration checks and synthetic result records. No live scheduler, storage transfer or SUMO run was involved. The Linux verification above covers the local container interface. Batch and Slurm still need their own scheduler checks. Remote execution requires separate approval. **Future work** covers replay and counterfactuals, which need their own platform checks.
-
 ## Try the optional Colab workflow
 
-Start locally with **First run**. The [parallel and cloud notebook](https://github.com/ACabrejas/Vissim_RL_Traffic_Lights_Control/blob/shareable-tsc/examples/parallel_and_cloud.ipynb) also includes a small CPU experiment for Colab. A managed runtime can stop before a long run finishes. This project has yet to verify the live Colab workflow.
+Start locally with **First run**. The [parallel and cloud notebook](https://github.com/ACabrejas/JunctionRL/blob/v0.2.1/examples/parallel_and_cloud.ipynb) also includes a small CPU experiment for Colab. A managed runtime can stop before a long run finishes. This project has yet to verify the live Colab workflow.
 
 1. In the cloud notebook, select a CPU runtime. Set `CLOUD_CHECKOUT` to an approved public checkout at the revision you intend to run.
 2. Read the installation cell before enabling `INSTALL_ON_COLAB`. It installs the experiment tools and uses headless SUMO through TraCI on Linux.
@@ -41,4 +45,4 @@ Start locally with **First run**. The [parallel and cloud notebook](https://gith
 
 Use public source and synthetic traffic in the managed runtime. Keep private run records, licensed network files and credentials in their approved environments. A verified Windows libsumo replay recipe still needs its supported local setup.
 
-Read the [Colab walkthrough](https://github.com/ACabrejas/Vissim_RL_Traffic_Lights_Control/blob/shareable-tsc/docs/cloud.md), [local worker guide](https://github.com/ACabrejas/Vissim_RL_Traffic_Lights_Control/blob/shareable-tsc/docs/sweeps.md) and [resource estimate](https://github.com/ACabrejas/Vissim_RL_Traffic_Lights_Control/blob/shareable-tsc/docs/performance.md).
+Read the [Colab walkthrough](https://github.com/ACabrejas/JunctionRL/blob/v0.2.1/docs/cloud.md), [local worker guide](https://github.com/ACabrejas/JunctionRL/blob/v0.2.1/docs/sweeps.md) and [resource estimate](https://github.com/ACabrejas/JunctionRL/blob/v0.2.1/docs/performance.md).

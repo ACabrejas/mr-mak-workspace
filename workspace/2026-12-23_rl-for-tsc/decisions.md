@@ -1,6 +1,14 @@
 # Engineering decisions
 
-## What will the JunctionRL release checks establish?
+## Why compare scheduled routes in 0.2.1?
+
+At the same junction, three learners and two reference controllers should face the same scheduled journeys for each evaluation draw. Identical vehicle counts can hide a different mix of turns. The workbench compares route fingerprints, flags missing evidence and keeps the reference for each decision interval separate. A six-second clock and a nine-second clock can offer different switching opportunities even to the same fixed rule.
+
+## How do we recover a study?
+
+Keep the original run directory, package version and job receipt. If training stops during a checkpoint save, validation follows the committed history. If you copy the results, verify the report before analysis. Report checksums cover the listed files. Model compatibility and episode readability need separate checks.
+
+## What did the original 0.1.0 learning checks investigate?
 
 We want to know whether a controller learns a reproducible policy and whether we can explain the observed traffic outcomes. The first comparison uses the four-stage arterial crossing and the eight-stage protected crossroads. Both allow through traffic and turns. The second gives a controller more ways to serve movements separately.
 

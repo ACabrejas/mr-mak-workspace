@@ -1,27 +1,25 @@
-# JunctionRL 0.1.0 release and backlog
+# JunctionRL 0.2.1 · Release and backlog
 
-The public package is called **JunctionRL**. In Python, at the terminal and in package metadata the name is `junctionrl`. The GitHub address still contains the original repository name. We keep that address so the review and its history stay together.
+Start with **First run** to run a six-episode study on your computer. The [illustrated workbench lesson](https://github.com/ACabrejas/JunctionRL/blob/v0.2.1/docs/gui.md) follows a study from the design screen to the recorded signals. Use the [local PDF](media/manual.pdf) when you are offline. It has 186 pages, 50 chapters and 82 reward entries.
 
-## Decide what to install
+[Release downloads](https://github.com/ACabrejas/JunctionRL/releases/tag/v0.2.1) · [Source and examples](https://github.com/ACabrejas/JunctionRL/tree/v0.2.1) · [Online manual](https://acabrejas.github.io/JunctionRL/) · [Eight release checks](https://github.com/ACabrejas/JunctionRL/actions/runs/51647859657)
 
-Use [the manual](media/manual.pdf) for a first installation. The source archive includes the notebooks, example configurations and tests. A wheel is convenient when you already have a configuration or need to open a dataset on a second computer. Uninstall the former `rl-tsc` distribution before reusing its environment. Older scripts can still import `rl_tsc`.
+Choose the wheel for installation and the source archive for the notebooks, sample configurations and tests. Compare your download with `SHA256SUMS`. For a searchable offline manual, extract `JunctionRL-manual-html.zip` in full and open `index.html`. Existing scripts can still import `rl_tsc`. Finish active jobs using the package version that started them.
 
-The development checkout keeps the wheel, source archive, `JunctionRL-manual.pdf` and `junctionrl-guide-0.1.0.zip` together in `dist`. Check each file against `SHA256SUMS`. Extract the whole HTML archive and open `junctionrl-guide/index.html`.
+## What was checked in 0.2.1?
 
-## Release review
-
-[Review commit e264d061](https://github.com/ACabrejas/Vissim_RL_Traffic_Lights_Control/tree/e264d06164e8a299ce08bcbc64a7a620e3083e1f) · [Hosted checks](https://github.com/ACabrejas/Vissim_RL_Traffic_Lights_Control/actions/runs/51611563975) · [Private validation report](media/validation.pdf)
-
-All eight hosted jobs passed on this revision. The review branch contains the candidate. The default branch still points to the earlier public project. No release tag, PyPI publication or site deployment has been made.
-
-| Check | Evidence |
+| Exercise | What happened |
 | --- | --- |
-| Migration | Earlier PPO and Rainbow policies gave identical requests on the saved inputs. Rainbow resumed with its replay buffer. |
-| Learning | All 24 learners reached 1,500 episodes. Each final model reproduced 600 seconds of traffic on its first held-out schedule using the installed wheel. See **Release validation**. |
-| First use | Independent readers followed the student, researcher, developer and traffic engineering exercises. The corrected exercises passed a separate repeat. |
-| Installation | Windows passed 229 checks with the core package and 483 with additional libraries. Ubuntu passed 474 with 15 skipped. The wheel and source archive passed installation checks on both platforms. |
-| Documentation | The public manual contains 48 chapters and 82 reward examples. Its PDF has 172 pages. The offline site passed checks at three screen widths. |
-| Linux container | The Ubuntu job built and ran the CPU image. **Cloud training** records recovery, persistent mounts and failure handling. |
+| Install and run | The Windows full installation passed 575 tests with one platform skip. GitHub tested both the wheel and source distribution on Windows and Linux. |
+| Recover a local run | A checkpoint interruption was followed by a second attempt. Both 108-second variants completed with the original ordered seeds. Each had nine validation measurements and six learner results on held-out traffic. |
+| Inspect a Linux run on Windows | The container wrote four episodes. A separate Windows installation read all 32 decisions without loading the model. All recalculated rewards agreed and all 20 non-model files retained their original checksums. |
+| Verify a copied report | After relocation, a changed evaluation or missing HTML report produced an error identifying the file. Restoring the original files allowed the check to pass. |
+
+The [tested revision](https://github.com/ACabrejas/JunctionRL/tree/e95a1eefd99db11def2f192c1b8f0db9e56078ad) includes a local browser interface, offline Google Batch and Slurm export, and an experimental Python Batch operator. The scheduler tests used a simulated Google Cloud CLI. See **Cloud training** for what still needs live verification.
+
+## Earlier learning checks
+
+The [private validation report](media/validation.pdf) covers the original 24 learners trained for 1,500 episodes. Its measurements belong to the earlier learning-pipeline study. The short 0.2.1 exercises above check reproducibility and recovery. They cannot establish how two algorithms rank on new traffic.
 
 ## Which results am I looking at?
 
@@ -29,11 +27,9 @@ All eight hosted jobs passed on this revision. The review branch contains the ca
 
 The original models and datasets remain in the local development checkout under `runs`. The wiki keeps the explanatory material, visual examples and selected summaries so the project can be read from another computer. Copying the wiki alone will not recover a checkpoint. Check local storage before adding data. The project ceiling is 100 GB including temporary files.
 
-## After the review
+## Next releases
 
-1. Decide whether to merge the candidate, publish the distribution and deploy the public manual. Keep research records private.
-2. Check the desktop SUMO camera, signal colours and playback speed on an interactive workstation. The automated checks cover headless playback and a simulated GUI connection.
-3. Use **Cloud training** for the verified Linux image. Scheduler integrations and remote training require separate evaluation and authorisation.
-4. Keep the graphical interface on the separate v0.2 track. See **Future work** for the first read-only exercise and later research questions.
+- **0.2.2** · Verify a bounded Google Batch job, retrieval, cancellation and cleanup before connecting the remote workbench controls. Keep local execution available. External actions require approval and verified cost coverage.
+- **0.3** · Keep the research notebook, evidence references and supervised agent proposals together. Accepting a draft and authorising execution are separate decisions. See **Future work**.
 
 For a new network, repeat the reconstruction checks on the intended simulator build. Native snapshot continuation diverged in the congested fixture. Vissim remains a compatibility adapter tested with simulated COM objects. The supported examples use SUMO.
