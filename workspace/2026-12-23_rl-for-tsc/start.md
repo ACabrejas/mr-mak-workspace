@@ -1,20 +1,23 @@
-# Navigate the project
+# Get oriented in JunctionRL
 
-The desktop wiki is an interactive companion to the software manual. In the development checkout, open `dist/MLforFlowOptimisation-manual.pdf` for the full text, installation, API, equations and operating instructions. Extract `dist/rl-tsc-guide-0.1.0.zip` for the offline HTML edition. The package import is `rl_tsc` and the command is `rl-tsc`.
+For the latest training checks, open **Release validation**. If you are new to the project, start with **Project overview**. Pick **Request a stage** and then **Apply the signal clock** to follow an instruction from the controller to the road. The same controls work without a simulator installed.
 
-## First visit
+## Try one complete exercise
 
-1. **Project overview** follows a request from the policy through SUMO to the recorder. Watch the same arrivals under three controllers.
-2. **First run** sets up the package. **Walkthrough** explains how traffic approaches the lights.
-3. **Network gallery** highlights the movements receiving green. **Traffic** covers fleets and crossings. **Signal control** explains how safety timing affects requests.
-4. **Reward lab** calculates different objectives for the same traffic. **Learning lab** compares methods and lets you change the discount time.
-5. **Experiments** describes a longer run. **Diagnostics** uses short tests to demonstrate what each algorithm records. **Read results** explains the files.
-6. **Record data**, **Data lab** and **Offline analysis** cover experience and its reuse. **Branch lab** shows how the same junction changes after one alternative request. **Replay** explains verification.
+1. Open **Walkthrough**. Choose a green for four waiting vehicles, then count the seconds that choice takes.
+2. Use **Network gallery** to see a real stage plan. Choose the eight-stage protected crossroads and compare stages 0 and 2.
+3. In **First run**, compare two traffic rules and record a small PPO run. Use **Read results** to check admissions, completions and queues before comparing scores.
 
-## Research visit
+## Follow your own question
 
-**Explorer** contains 27 PPO learners, nine configurations and the paired outcomes of the final policies. Use the checkpoint selector to compare the initial 180 seconds on common traffic. **Studies A to C** explains the experiment design, the results and the revised manuscripts. The original learners have no recorded optimiser histories. The short software fixtures in Diagnostics are separate.
+| Question | Tab |
+| --- | --- |
+| Why did the learner ask for a green that never appeared? | Signal control |
+| What changes when we penalise long queues more heavily? | Reward lab |
+| Can I reuse decisions I already recorded? | Record data and Offline analysis |
+| What would another request have done from the same state? | Branch lab and Replay |
+| How large will a collection be? | Data lab and Resources |
 
-## Prepare another run
+**Explorer** and **Studies A to C** use historical runs. **Diagnostics** uses separate software checks. See **Release & backlog** for the settings and verification status.
 
-Use **Resources** and the Data lab calculator before running **Workers**. **Cloud training** describes optional CPU execution in Colab. **Integrations** covers UXsim and Vissim. Use **Future work** for research proposals and the possible graphical interface. **Release & backlog**, **Decisions** and **Changes** record verification and open issues.
+The checkout builds its PDF at `dist/JunctionRL-manual.pdf`. The wiki copy is linked in **Project overview**. Build the [offline HTML guide](https://github.com/ACabrejas/Vissim_RL_Traffic_Lights_Control/blob/shareable-tsc/docs/site.md) to read it from `.venv/site/index.html`.

@@ -3,38 +3,38 @@
   "version": 1,
   "template": "research",
   "title": "Who gets the next green?",
-  "summary": "Four vehicles wait while the cross street has green. A controller could switch now or hold the signal. Work through that choice, then test a policy in SUMO.",
+  "summary": "Four vehicles wait on the east–west road while north–south has green. Decide whether to hold the green or request a change before reading the timing diagram.",
   "items": [
     {
       "id": "the-intersection",
       "title": "Read the four approaches",
-      "body": "The drawing shows two vehicles waiting on each side of the east–west road. In **north, east, south, west** order the queues are `[0, 2, 0, 2]`. All traffic goes straight through the junction. Action `0` serves north–south. Action `1` serves east–west.",
+      "body": "Read the queues clockwise from north. The values are **[0, 2, 0, 2]**. Action **0** serves north–south, the road with green now. Action **1** asks to serve the east–west vehicles. Which action would the queue rule choose?",
       "image": "media/single-cross.png",
       "alt": "Schematic of a straight-through crossroads. North–south green is lit, while vehicles wait on the east and west approaches."
     },
     {
       "id": "the-transition",
       "title": "Count the seconds in a decision",
-      "body": "Once the initial green has run, extending it takes **3 seconds**. Switching to east–west takes **9 seconds** with the default settings, including 3 seconds of amber and 6 seconds of green. Measure the new queues at the end of the chosen interval. The simulator reports how long the action took.",
+      "body": "For this two-stage example, assume the initial green has already run. A hold takes **3 seconds**. A switch takes **9 seconds** with the default settings, including 3 seconds of amber and 6 seconds of green. Ask when drivers actually see their green. During the amber interval they are still waiting.",
       "image": "media/decision-interval.png",
       "alt": "A timeline from observed queues and phase choice through the simulation interval to the next observation. The reward bracket marks the interval whose outcome is credited to the action."
     },
     {
       "id": "the-port",
       "title": "What if all four vehicles were on one approach?",
-      "body": "A reward based on total queue gives **−4** in either case. Squaring each queue before summing assigns **−8** to the two balanced queues and **−16** to the single long queue. Open **Rewards** to try both definitions in Python."
+      "body": "Move the four vehicles onto one approach. The linear score is still **−4**. Squaring each queue first gives **−8** for two queues of two and **−16** for one queue of four. Use **Reward lab** to try the same comparison with 20 vehicles."
     },
     {
       "id": "the-agent-interface",
       "title": "Test your own policy",
-      "body": "Use **First run** to compare two simple controllers on the same traffic. Then open **Experiments** to try PPO, DQN or A2C. Look at how many vehicles entered and how many finished before interpreting average trip times.",
+      "body": "Use **First run** to give a fixed rule and a queue rule matching arrivals. Find the number scheduled, admitted and finished in each run. A vehicle that entered near the end may still be travelling when the clock stops.",
       "url": "https://gymnasium.farama.org/api/env/",
       "linkLabel": "Gymnasium environment API"
     },
     {
       "id": "the-archive",
       "title": "Take the example to another junction",
-      "body": "Open **Integrations** to see which parts of the example depend on the simulator. The signal timing and reward calculations can also run on your own observations."
+      "body": "Choose the protected crossroads in **Network gallery**. Follow a green arrow through a left turn. The two-stage crossroads groups requests by axis, while the protected layout gives some turns their own stage. Check the stage labels before reusing a controller."
     }
   ]
 }

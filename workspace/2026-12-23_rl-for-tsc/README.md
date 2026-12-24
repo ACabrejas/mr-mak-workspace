@@ -1,49 +1,39 @@
-# Release and backlog
+# JunctionRL 0.1.0 release and backlog
 
-## Local review · 24 December
+The public package is called **JunctionRL**. In Python, at the terminal and in package metadata the name is `junctionrl`. The GitHub address still contains the original repository name. We keep that address so the review and its history stay together.
 
-Open the [manual](media/manual.pdf) for installation and worked examples. Use the study explorer for the original 27 policies, then read **Studies A to C** for the comparison design and sensitivity checks. The local build contains 13 online algorithms, five offline learners and fitted Q evaluation. Open **Diagnostics** for the new six-episode checks with 13 methods. The short checks cover software behaviour. See the input audit in **Studies A to C** for the earlier 27 policies.
+## Decide what to install
 
-The independent source installation passed 225 core tests with 112 optional skips. The installed wheel passed 470 tests with the local optional dependencies. The new package includes a 119-page reference manual. Use the manual’s component guide for the support matrix and reproducible checks.
+Use [the manual](media/manual.pdf) for a first installation. The source archive includes the notebooks, example configurations and tests. A wheel is convenient when you already have a configuration or need to open a dataset on a second computer. Uninstall the former `rl-tsc` distribution before reusing its environment. Older scripts can still import `rl_tsc`.
 
-## Hosted version
+The development checkout keeps the wheel, source archive, `JunctionRL-manual.pdf` and `junctionrl-guide-0.1.0.zip` together in `dist`. Check each file against `SHA256SUMS`. Extract the whole HTML archive and open `junctionrl-guide/index.html`.
 
-[Review revision 9274690](https://github.com/ACabrejas/Vissim_RL_Traffic_Lights_Control/tree/9274690a5eb7820868274934cddc9daca8b04c40) · [Changes since 785ea80](https://github.com/ACabrejas/Vissim_RL_Traffic_Lights_Control/compare/785ea802acdf54ebf565cf0ffbc17541945d2726...9274690a5eb7820868274934cddc9daca8b04c40) · [Hosted checks](https://github.com/ACabrejas/Vissim_RL_Traffic_Lights_Control/actions/runs/51466036747)
+## Release review
 
-The review branch is `shareable-tsc`. The owner decides whether to merge it into `master`.
+[Review commit e264d061](https://github.com/ACabrejas/Vissim_RL_Traffic_Lights_Control/tree/e264d06164e8a299ce08bcbc64a7a620e3083e1f) · [Hosted checks](https://github.com/ACabrejas/Vissim_RL_Traffic_Lights_Control/actions/runs/51611563975) · [Private validation report](media/validation.pdf)
 
-## Earlier hosted review verification (9274690)
+All eight hosted jobs passed on this revision. The review branch contains the candidate. The default branch still points to the earlier public project. No release tag, PyPI publication or site deployment has been made.
 
-| Check | Result |
+| Check | Evidence |
 | --- | --- |
-| Full local test suite | 364 passed |
-| Wheel installed with simulator extras | 351 passed, 13 skipped |
-| Source distribution installed with core dependencies | 203 passed, 84 skipped |
-| Hosted checks | All five jobs passed, including Windows and Linux simulators |
-| Documentation | 33 HTML pages checked, all local paths resolved |
-| Six notebooks | Local examples exercised, cloud cells disabled |
-| Independent collection | 16 episodes produced identical blocks with one and two workers |
-| Pedestrian variants | All 13 layouts exercised with cars and mixed traffic |
-| Reconstructed decisions | Prefix replay verified on protected_cross under the conditions in **Replay** |
+| Migration | Earlier PPO and Rainbow policies gave identical requests on the saved inputs. Rainbow resumed with its replay buffer. |
+| Learning | All 24 learners reached 1,500 episodes. Each final model reproduced 600 seconds of traffic on its first held-out schedule using the installed wheel. See **Release validation**. |
+| First use | Independent readers followed the student, researcher, developer and traffic engineering exercises. The corrected exercises passed a separate repeat. |
+| Installation | Windows passed 229 checks with the core package and 483 with additional libraries. Ubuntu passed 474 with 15 skipped. The wheel and source archive passed installation checks on both platforms. |
+| Documentation | The public manual contains 48 chapters and 82 reward examples. Its PDF has 172 pages. The offline site passed checks at three screen widths. |
+| Linux container | The Ubuntu job built and ran the CPU image. **Cloud training** records recovery, persistent mounts and failure handling. |
 
-## Local files
+## Which results am I looking at?
 
-The checkout occupies roughly 35.7 GB including build environments, previous backups, study records and software checks. The project ceiling is 100 GB including working files. Recheck free space and current usage before generating more data. No external storage or cloud jobs are active.
+**Diagnostics** is a short software check with six training episodes per method. Use it to find the fields recorded by each optimiser. **Explorer** opens the older research runs. They contain traffic outcomes and episode histories, but the original training did not save optimiser losses. **Studies A to C** describes the questions, comparison rules and limitations of those runs. **Release validation** follows freshly trained policies with both forms of input and independently held traffic.
 
-Open `runs\morning\review\index.html` for the two exploratory training runs. Both reached 1,500 episodes. The **Playback** tab gives the commands and interpretation.
+The original models and datasets remain in the local development checkout under `runs`. The wiki keeps the explanatory material, visual examples and selected summaries so the project can be read from another computer. Copying the wiki alone will not recover a checkpoint. Check local storage before adding data. The project ceiling is 100 GB including temporary files.
 
-The `dist` directory contains the wheel, source distribution, offline manual and `SHA256SUMS`. Extract `rl-tsc-guide-0.1.0.zip` and open `rl-tsc-guide/index.html`.
+## After the review
 
-## Current studies
+1. Decide whether to merge the candidate, publish the distribution and deploy the public manual. Keep research records private.
+2. Check the desktop SUMO camera, signal colours and playback speed on an interactive workstation. The automated checks cover headless playback and a simulated GUI connection.
+3. Use **Cloud training** for the verified Linux image. Scheduler integrations and remote training require separate evaluation and authorisation.
+4. Keep the graphical interface on the separate v0.2 track. See **Future work** for the first read-only exercise and later research questions.
 
-**Studies A to C** contains the protocol, figures and results from the three completed local experiments. The development checkout holds the paper drafts in `runs/studies/revision`. The hosted review revision predates this work.
-
-For a follow-up, first check the timing effect on a second geometry with independent training sequences. Then examine long waits by lane. Before training offline, decide which controller's trajectories the experience should cover.
-
-## Remaining checks
-
-1. Check desktop camera position, playback speed and signal colours on an interactive workstation. Headless playback passed with both saved models. The GUI launch command was checked with a simulated connection.
-2. Build the Linux container when Docker is available. Remote Colab training requires a separate decision.
-3. Before collecting on a new layout, repeat the reconstruction checks on that layout and simulator build. Native SUMO reload diverged in the congested fixture.
-
-Vissim support is frozen at the mock-tested COM adapter. A licence is unnecessary for the SUMO workflow.
+For a new network, repeat the reconstruction checks on the intended simulator build. Native snapshot continuation diverged in the congested fixture. Vissim remains a compatibility adapter tested with simulated COM objects. The supported examples use SUMO.

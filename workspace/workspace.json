@@ -2,7 +2,7 @@
   "entities": [
     {
       "id": "rl-for-tsc",
-      "title": "RL for Traffic Signal Control",
+      "title": "JunctionRL",
       "description": "Explore junctions, signal control, rewards, trained policies and recorded experience. Includes the software manual and local study results.",
       "type": "group",
       "category": "research",
@@ -115,6 +115,14 @@
         {
           "name": "Integrations",
           "path": "simulators.md"
+        },
+        {
+          "name": "Release validation",
+          "path": "validation.md"
+        },
+        {
+          "name": "Matched playback",
+          "path": "matched.html"
         },
         {
           "name": "Studies A to C",

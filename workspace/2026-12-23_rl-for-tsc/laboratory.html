@@ -18,13 +18,13 @@ h2:first-child,h3:first-child{margin-top:0}.tabs{display:flex;flex-wrap:wrap;gap
 .rule{display:block;border-left:3px solid var(--mak-accent);padding-left:16px;margin:1.3em 0}.stat{font-size:30px;line-height:1.2;display:block}
 .cars{height:13px;background:repeating-linear-gradient(90deg,#30b299 0 calc(100% - 2px),transparent calc(100% - 2px) 100%);border-radius:4px;margin-bottom:10px}.score{display:flex;gap:10px;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--mak-border)}.score b{color:var(--mak-accent)}
 </style></head>
-<body><main class="container"><div class="kicker">Reward laboratory · 82 entries</div><h1>What should a signal optimise?</h1><p class="intro">Move vehicles between lanes, change the pedestrian weight and inspect the score. Then find the sensors, formula and working Python example for any catalogue entry.</p>
+<body><main class="container"><div class="kicker">Reward laboratory · 82 entries</div><h1>What should a signal optimise?</h1><p class="intro">Choose <strong>Even queues</strong>, then <strong>All in one lane</strong>. The same 20 vehicles can earn a different score. Use the catalogue below to find the measurements that score needs.</p>
 <section class="block"><h2>Four lanes at a decision boundary</h2>
 <div class="tabs"><button id="equal">Even queues</button><button id="one">All in one lane</button><button id="two">Two queues</button></div>
 <p>Each teal bar runs from 0 to 25 queued vehicles. The linear penalty counts vehicles. The two squared penalties use vehicles squared. The bonus adds 10 score units for every empty lane.</p>
 <div class="grid"><div id="lanes"></div><div id="scores" aria-live="polite"></div></div>
 <p class="rule">The total can stay at 20 while the sum of squares rises from 100 to 400. The square of the total stays at 400. A bonus for an empty lane can favour concentration. Higher scores are preferable.</p></section>
-<div class="grid"><article><h2>Who is waiting?</h2>
+<div class="grid"><article><h2>Who is waiting?</h2><p>Leave both waiting totals in place. Move <strong>Pedestrian weight</strong> towards 100% and watch which part of the total changes.</p>
 <label for="v">Vehicle stopped seconds <output id="vw"></output><input id="v" type="range" max="120" value="35"></label>
 <label for="p">Pedestrian waiting seconds <output id="pw"></output><input id="p" type="range" max="120" value="80"></label>
 <label for="w">Pedestrian weight <output id="ww"></output><input id="w" type="range" max="100" value="50"></label>
@@ -34,7 +34,7 @@ h2:first-child,h3:first-child{margin-top:0}.tabs{display:flex;flex-wrap:wrap;gap
 <label for="speed">Mean speed as a percentage of allowed speed <output id="ratio"></output><input id="speed" type="range" max="120" value="62"></label>
 <label for="d">Demand in vehicles per hour <output id="rate"></output><input id="d" type="range" min="100" max="3200" step="50" value="800"></label>
 <div id="speedScore"></div><p>The first score is the speed ratio multiplied by demand, in vehicles per hour. The second gives stopped vehicle-seconds per unit of hourly demand, with a minus sign for the penalty.</p><p>Higher demand multiplies the speed objective. A demand-normalised waiting penalty divides by that same demand. The two objectives therefore respond differently to peak traffic.</p></article></div>
-<h2>Find a reward</h2><p>66 base definitions and 16 pedestrian weight presets. The online validator accepts 37 names for vehicles alone, 70 with pedestrian data at default parameters and four more with explicit scales. Eight need additional measurements or an alternative scoring path. These are configuration checks.</p>
+<h2>Find a reward</h2><p>Search for <code>queue_integral</code> to see what the collector needs to store. The worked Python example uses synthetic readings.</p><p>66 base definitions and 16 pedestrian weight presets. The online validator accepts 37 names for vehicles alone, 70 with pedestrian data at default parameters and four more with explicit scales. Eight need additional measurements or an alternative scoring path. These are configuration checks.</p>
 <div class="row"><label>Search name, quantity or field<input type="search" id="query" placeholder="e.g. occupancy"></label><label>Measurement supply<select id="kind"><option value="">All sources</option><option>Vehicle or mixed</option><option>Pedestrians enabled</option><option>External measurements</option></select></label></div>
 <label id="count"></label><select id="entry" aria-label="Reward name"></select><article id="view"></article>
 <details open><summary>Notation and measurement windows</summary>
@@ -61,7 +61,7 @@ function display(){
  if(!x){show('view','No matches. Clear the search or choose a different measurement supply.');return}
  const preset=x.key===x.base?'Base definition':'Preset for '+x.base;
  $('view').innerHTML='<span class="label">'+preset+'</span><h2>'+x.key+'</h2><b>'+x.equation+' · '+x.unit+'</b><p>'+x.note+'</p><p>SUMO eligibility — '+x.online+'<br>Recording — '+(x.profile==='producer'?'custom producer':x.profile+' profile')+'<br>Inputs — '+x.fields.join(', ')+'<br>Parameters — '+x.parameters+'</p><small>'+x.source+' · '+x.reference+'</small><h3>Try a synthetic measurement</h3><pre></pre>';
- $('view').querySelector('pre').textContent="from rl_tsc.reward_catalog import score_reward\n\nm = "+JSON.stringify(x.sample,null,2)+"\nscore_reward('"+x.key+"', m, **"+JSON.stringify(x.options)+")\n# "+Number(x.score.toPrecision(6))
+ $('view').querySelector('pre').textContent="from junctionrl.reward_catalog import score_reward\n\nm = "+JSON.stringify(x.sample,null,2)+"\nscore_reward('"+x.key+"', m, **"+JSON.stringify(x.options)+")\n# "+Number(x.score.toPrecision(6))
 }
 function filter(){
  const rows=rewards.filter(x=>(!$('kind').value||x.online===$('kind').value)&&JSON.stringify(x).toLowerCase().includes($('query').value.toLowerCase()));

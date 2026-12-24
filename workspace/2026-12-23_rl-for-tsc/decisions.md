@@ -1,5 +1,23 @@
 # Engineering decisions
 
+## What will the JunctionRL release checks establish?
+
+We want to know whether a controller learns a reproducible policy and whether we can explain the observed traffic outcomes. The first comparison uses the four-stage arterial crossing and the eight-stage protected crossroads. Both allow through traffic and turns. The second gives a controller more ways to serve movements separately.
+
+Each of PPO and Double Dueling DQN receives the old observations and the revised policy inputs in separate runs. Within a junction, every learner sees the same ordered traffic demand. We initialise each combination three times. The two representations differ in their numerical scales, how they encode stage identity and the width of the first layer. A difference between them cannot be attributed to normalisation alone.
+
+Each training episode begins empty and lasts ten minutes. We include that initial loading period because the question concerns this complete finite episode. One request every six seconds gives 100 decisions per episode. We save a checkpoint every 250 episodes through episode 1,500. Eight validation sequences show how traffic changes during learning. Thirty other traffic sequences are reserved for the final comparison. The three trained policies in each group are the independent learner observations.
+
+The primary measure includes the waiting of vehicles unable to enter before the end of the episode. A controller can otherwise appear to reduce congestion by holding traffic outside the area we can see. The frozen protocol is in `runs/release-validation/protocol.md` in the development checkout. Release checks and the earlier Studies A to C use separate records.
+
+## Why keep the deployment interface small?
+
+A researcher can supply the same JSON plan to a local process or a Linux container. The plan specifies the work. The caller chooses the number of processes, thread limits and persistent working directory. The package has no reason to know the identity of a cloud account or scheduling service.
+
+A worker records the paths it used in its task receipt. After moving a sweep, start the same plan with the new mount. The aggregate summary resolves training and evaluation paths in the current working directory and preserves the original receipts. Dataset paths are relative to the summary directory, so the host can open them without reproducing the container's mount point.
+
+Ordinary Linux training and replay have different verification requirements. Linux training must record the right traffic and recover committed work. Reconstructing a specific decision requires comparing the microscopic trajectory as well. We retain the verified Windows libsumo path for that task.
+
 ## Why save the input mapping with the model?
 
 Raw observations remain usable for relabelling, recording, controllers and replay. A fixed, versioned policy extractor keeps the same mapping across training, checkpoint recovery and inference without fitting statistics to held-out traffic. New junction policies encode stage identity separately from queue intensity. Existing checkpoints keep their original features. Changes to training performance require a separate comparison.
@@ -26,7 +44,7 @@ For offline data, choose the target distribution and observation definition befo
 
 ## What belongs in the active repository?
 
-Publish the reusable Python package, practical examples, tests, documentation and configuration files. The separate PhD repository preserves the original experiments, trained weights and legacy environments. The active release drops the old agent managers and TensorFlow implementations. The repository keeps the original MLforFlowOptimisation title. The package name is `rl-tsc`.
+Publish the reusable Python package, practical examples, tests, documentation and configuration files. The separate PhD repository preserves the original experiments, trained weights and legacy environments. The active release drops the old agent managers and TensorFlow implementations. The owner chose JunctionRL as the public name. The distribution, Python import and main command use `junctionrl`. The GitHub address stays in place through review, and the earlier commands and imports remain available for migration.
 
 ## Why three simulator integrations?
 

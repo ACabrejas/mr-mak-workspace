@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en" data-mak-report="document"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Diagnostics fixture · MLforFlowOptimisation</title>
+<title>Diagnostics fixture · JunctionRL</title>
 <style>
 *{box-sizing:border-box}body{font:16px/1.55 system-ui;background:#f3f6f6;color:#152e42;margin:0}
 main{max-width:1190px;margin:auto;padding:clamp(12px,3vw,38px)}
@@ -16,9 +16,9 @@ pre{overflow:auto;font-size:12px}summary{cursor:pointer}p{max-width:90ch}#legend
 .bar{height:8px;background:#15998e;border-radius:6px}.lane{display:grid;grid-template-columns:80px 1fr 30px;gap:8px;align-items:center;font:12px/1.75 monospace}
 @media(max-width:700px){.plot svg{min-width:570px}.controls label{flex-basis:115px}main{padding:4px}section{padding:12px}.stats b{font-size:20px}}
 </style><link rel="stylesheet" href="../_shared/report.css"><script defer src="../_shared/report.js"></script></head>
-<body><main class="container"><div class="tag">MLforFlowOptimisation · measurements</div>
+<body><main class="container"><div class="tag">JunctionRL · measurements</div>
 <h1>Diagnostics fixture</h1>
-<p>Software test only. Each method completed six 108-second episodes with seed 11. Inputs use traffic_v1. The validation panel compares checkpoints at episodes 2, 4 and 6 on the same traffic. Select an algorithm and inspect its update fields at the foot of the page. The tiny equal-budget fixture cannot rank learning methods.</p><p id="overview"></p><p id="scope" class="tag"></p>
+<p>Software test only. Each method completed six 108-second episodes with seed 11. Inputs use traffic_v1. The validation panel compares checkpoints at episodes 2, 4 and 6 on the same traffic. Select an algorithm and inspect its update fields at the foot of the page. A single initialisation and six episodes are enough to check the reporting path. See Release validation for longer training histories across three initialisations.</p><p id="overview"></p><p id="scope" class="tag"></p>
 <section><h2>Choose the comparison</h2>
 <div class="controls"><label>Algorithm<select id="algo"></select></label><label>Run<select id="experiment"></select></label><label>Scenario<select id="scenario"></select></label>
 <label>Reward<select id="reward"></select></label><label>Hold (seconds)<select id="hold"></select></label>

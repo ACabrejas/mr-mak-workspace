@@ -1,14 +1,26 @@
 # Changes
 
+## JunctionRL · 24 December
+
+The **Release validation** tab now links to the nine-page report and shows the results on fresh traffic. In **Matched playback**, use the two example buttons to see when identical observations conceal different traffic and when different requests produce the same lights.
+
+All eight [release checks](https://github.com/ACabrejas/Vissim_RL_Traffic_Lights_Control/actions/runs/51611563975) passed on `e264d061`. The Linux image completed the interruption and relocation trial. **Cloud training** records the exact revision, image ID and commands. The scheduler integrations are separate work.
+
+The release sprint introduces the JunctionRL name, a migration path from the former Python package and a new introductory lesson. The lesson follows one decision at the protected crossroads from a request at second 45 to the measured queue at second 54. Use **Release & backlog** for the candidate and **Release validation** to see why the comparison includes drivers who could not enter the road.
+
+The independent exercises found three missing steps. The offline lesson now opens the directory created by collection. The controller exercise follows a full episode until it has observed an actual queue. The signal chapter checks the lamps against an eight-second minimum green and five seconds of clearance.
+
+The optional downstream occupancy reward now uses the lane fraction reported by SUMO. An earlier build divided that fraction by 100. The migration chapter explains how to identify affected records. Batch fitting now checks the interval reward settings before combining experience. The queue measurements used for release validation are independent of both changes.
+
 ## Corrective review · 24 December
 
 - **Studies A to C** now includes an input and activation check using 360,000 recorded decisions and 81 saved PPO models. **Experiments** describes the new policy inputs and how to preserve the older convention.
 - **Diagnostics** shows six short episodes per online method. The validation panel compares three saved policies on the same traffic. Each plot carries its series labels into the saved SVG.
 - The eight films run for 10 minutes 35 seconds in total. The junction tour covers all five generated intersections. The timing film compares three separately trained controllers.
-- **Performance** includes a matched comparison of the old and revised collection paths. Both produced identical episode data for the test cases.
-- In the manual, see **Neural network inputs**, **Understanding optimiser output** and **Coverage and dependencies**. The study papers have revised figure keys.
+- **Resources** includes a matched comparison of the old and revised collection paths. Both produced identical episode data for the test cases.
+- In the manual, see **Neural network inputs**, **Understanding optimiser output** and **Find the code and tests behind a result**. The study papers have revised figure keys.
 
-## Local development checkout · 24 December
+## Earlier development checks · 24 December
 
 - The online runner has 13 registered methods. Optional training recordings, checkpoints and diagnostic logs now share the same experiment path. **First run** exercises the complete path in four short episodes.
 - **Project overview**, **Network gallery**, **Reward lab**, **Learning lab**, **Explorer**, **Diagnostics**, **Data lab** and **Branch lab** are interactive. They include eight silent simulator films and matched queue playback.

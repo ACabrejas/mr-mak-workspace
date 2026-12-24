@@ -46,13 +46,13 @@ video{background:#0a1924;aspect-ratio:16/9}figure{background:var(--mak-surface);
 <body><main class="container">
 <div class="strap">Study C · Verified SUMO replay</div>
 <h1>What would another request have changed?</h1>
-<p>A queue of ten vehicles may have an empty road behind it or a platoon about to arrive. To try a different stage we rebuilt the <strong>simulator trajectory</strong> from the start. The recorded lane counts alone would miss the positions, speeds and approaching traffic.</p>
+<p>Can a different green reduce the queue at the same instant? Watch for the white line at 0:36, then compare the queues after it. The forks start from the same positions and speeds, reconstructed by replaying the requests that led to the decision.</p>
 <figure><video controls muted playsinline preload="none" aria-label="Change one request" poster="media/branches.png" src="media/branches.mp4"></video>
     <figcaption><strong>Change one request</strong> · 68 s · 1× <a download href="media/branches.mp4">Save MP4</a><br>The views share the first 36 s of playback. At 0:36 (simulation second 582), the white line marks a fork. Change the first 3 s request and replay the recorded requests for the remaining 27 s. Compare the accumulated vehicle-seconds in queue.</figcaption></figure>
 <p>Watch the centre panel at 582 s. The three trajectories share the same 33 halted vehicles at that decision. A change from request 1 to 0 for three seconds reduces the next 30 seconds of queueing from 977 to 612 vehicle-seconds. Choosing stage 3 instead raises it to 998. After that first decision, each panel follows the original commands.</p>
 
 <h2>Inspect any of the 18 forks</h2>
-<p>A <strong>fork</strong> is one recorded decision with several simulated continuations. Choose a controller, a traffic seed and one of the two decisions selected from that episode. Each row shows the queue cost saved relative to the controller’s request. Bars pointing right saved time. Bars pointing left incurred more queueing. The outlined row is the selected request. The scale changes with each fork.</p>
+<p>Choose a controller, a traffic seed and a sampled decision. Press <strong>Show recorded request</strong> to check the zero reference. Then choose another request. A bar to the right means fewer vehicle-seconds in queue. A bar to the left means more. The outline marks your choice, and the scale changes for each fork.</p>
 <section>
 <div class="controls">
 <label>Original controller<select id="policy"><option value="fixed">Fixed cycle</option><option value="queue">Longest queue</option><option value="random">Random request</option></select></label>

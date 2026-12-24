@@ -1,101 +1,35 @@
-# Record SUMO decisions
+# Record one decision at a time
 
-## Collect during training
-
-For a four-episode installation check, run these commands from the repository root.
+A recording lets you see what a policy asked for, which indications were shown, how much time passed and what the traffic did. Start with the queue rule so you can explore the format before training a model.
 
 ```sh
-python -m pip install -e ".[experiment]"
-rl-tsc train --config examples/configs/recorded-junction.yaml --run runs/trial
-rl-tsc inspect --run runs/trial/policies/15/experience
-rl-tsc evaluate --run runs/trial
-rl-tsc report --run runs/trial
+junctionrl collect --config examples/configs/collection.json --run runs/collection
+junctionrl inspect --run runs/collection
 ```
 
-The configuration enables `training.recording`. After an interruption use `rl-tsc resume --run runs/trial`. The manual chapter on recording and resuming describes checkpoint boundaries and the work that may be repeated.
+The example records three 180-second episodes at the protected crossroads with a mixture of vehicles and pedestrians. Expect **3 episodes, 180 transitions and 540 simulated seconds**. Repeat the same command after an interruption. Completed episode blocks are checked, and any unfinished episode starts again from its seed. Change the output directory if you change the settings.
 
-## Collect from a queue controller
-
-Use this example to collect three short episodes with a queue controller. The protected crossroads carries mixed traffic and 180 pedestrians per hour. Each decision receives the negative number of queued vehicle-seconds.
-
-```bash
-python -m pip install -e ".[gymnasium]"
-rl-tsc collect --config examples/configs/collection.json --run runs/collection
-rl-tsc inspect --run runs/collection
-```
-
-The JSON file sets the first traffic seed and the number of consecutive seeds. Run the same command again after an interruption. The writer verifies completed blocks and reruns any unfinished episode from its seed. Keep the same software and settings. Use a new directory after changing the policy, traffic or recording profile.
-
-## Choose what to retain
-
-| Profile | Per decision | Use |
-| --- | --- | --- |
-| `minimal` | Controller input and successor, action request, active constraints, signal intervals, original reward, times and episode boundaries | Learning from the original reward |
-| `research` | Adds compact queue, delay, waiting, speed and flow measurements. Includes pedestrian readings on enabled networks | Reward reconstruction |
-| `diagnostic` | Adds one-second queue traces and downstream measurements | Investigating individual decisions |
-
-The learner sees the observation. A subsequent analyst may also use the privileged measurements. Keep these inputs separate when studying partial observability. Passing a catalogue reward to the minimal profile requires computing its inputs during the run.
+## Open a decision
 
 ```python
-from pathlib import Path
-from rl_tsc.collection import collect
+from junctionrl.dataset import Dataset
 
-stats = collect(Path("runs/mixed"), scenario="urban_t", duration=240, seed=2201,
-                episodes=3, controller="random", profile="research",
-                pedestrians=300, composition="mixed_urban", reward="modal_queue_length")
-print(stats)
+header, rows = next(Dataset("runs/collection").episodes())
+row = rows[0]
+print(header["seed"], row["time_s"], row["action"])
+print(row["executed"], row["duration_s"], row["reward"])
 ```
 
-The built-in policies are `fixed`, `queue` and `random`. The fixed collector requests stages periodically on two-stage networks. The signal clock still enforces clearance. Use a callable for your own rule or a trusted checkpoint. Give it the observation and return an integer stage or a corridor action vector.
+The `action` is the stage request. The `executed` list pairs each duration with the signal string actually displayed. The `measurements` include information for analysis that the policy may never see.
 
-```python
-from stable_baselines3 import PPO
+| Profile | Keep it when you need |
+| --- | --- |
+| `minimal` | Observations, requests, indications, original scores and episode boundaries |
+| `research` | Queue, waiting, delay, speed, flow and enabled pedestrian readings for trying new scores |
+| `diagnostic` | One-second queue traces and downstream measurements for investigating a choice |
 
-model = PPO.load("path/to/model.zip", device="cpu")
+## Collect during or after training
 
-def policy(observation):
-    return model.predict(observation, deterministic=True)[0].item()
+**First run** writes learner 15's dataset under `runs/lesson/policies/15/experience`. Resume the experiment from its run root. To collect fresh traffic from the saved learner, use the [checkpoint collection exercise](https://github.com/ACabrejas/Vissim_RL_Traffic_Lights_Control/blob/shareable-tsc/docs/runner-reference.md#collect-fresh-trajectories-from-a-saved-policy). It records the checkpoint identity and evaluates it without updating the weights.
 
-collect(Path("runs/policy"), scenario="protected_cross", controller=policy,
-        provenance={"name": "ppo-41", "checkpoint": "step-90000",
-                    "exploration": "deterministic"}, duration=900)
-```
-
-Supply the actual checkpoint identity. Recurrent policies need a fresh hidden state for each episode. Use a fresh callable per episode and keep the policy version fixed. The optional `interventions` metadata describes the event schedule used by an external controller. It does not generate disruptions.
-
-## Reading an episode
-
-```python
-from rl_tsc.dataset import Dataset
-
-data = Dataset("runs/collection")
-print(data.validate())
-header, rows = next(data.episodes())
-print(header["episode_id"], rows[0]["executed"])
-```
-
-The manifest records the schema version, scenario, demand, fleet, operating system, software versions, timing, controller and reward. The episode header stores the seed and trajectory family. Identify a transition within its dataset by episode ID and start time in seconds. Each row stores the elapsed time separately. A request can be delayed or superseded while a signal is changing.
-
-An executed interval contains its duration followed by the SUMO state strings in sorted signal ID order. `constraints` describes the controller clock at the decision boundary. A pedestrian phase can suspend that clock. The actual indication sequence remains the authority for what happened.
-
-## What the measurements mean
-
-- The foundational crossroads reports four approach queues. The protected junctions report incoming lane queues. Corridors report four approaches in north, east, south, west order for each signal. An absent arm has a zero count.
-- A queue reading counts vehicles moving below 0.1 m/s. Queue integrals sum the readings each second. The sum of squares and the square of the sum are accumulated separately. An empty sensor contributes one empty second.
-- Vehicle wait counts stopped seconds on monitored approaches. Maximum wait and variance describe the current vehicles at the decision boundary. A stop requires a previously moving observed vehicle.
-- Speed uses each vehicle's allowed speed. The time-loss proxy adds the positive part of one minus the speed ratio each second. Entry-based loss follows the vehicles still in the sensor area. The first preceding window starts empty.
-- The demand adjustment uses the configured hourly vehicle arrival rate in the final second of the decision. This is privileged demand information. Division requires positive demand.
-- Throughput counts vehicles clearing a junction. A vehicle can contribute at each signal in a corridor. Pedestrian throughput counts completed crossings. Waiting pedestrian readings cover stopped people before their first crossing.
-- A switch begins at the onset of amber. Clearance accumulates signal-seconds in amber and all-red. Network pressure uses distinct incoming and outgoing lanes per signal. Diagnostic spillback uses an illustrative storage estimate of one vehicle per 7.5 m of outgoing lane. Calibrate it before use with real traffic.
-
-Use the [reward catalogue](https://github.com/ACabrejas/Vissim_RL_Traffic_Lights_Control/blob/shareable-tsc/docs/rewards.md) for the precise equations. The original single-cross reward samples the final queue. The default junction and corridor rewards integrate queue counts over the decision. Choose `queue_integral` to request this explicitly. Rewards that need additional sensors are unavailable until those readings are supplied.
-
-## Version 2 storage
-
-Each episode occupies a compressed file. Observations are stored once at each boundary. Columns of like values, including individual measurement fields, are encoded as JSON and compressed with zlib. This keeps reading and checking an episode possible with the Python standard library. The reader also accepts version 1 files. Start a new directory to write version 2. The writer flushes a temporary block and replaces it atomically. The manifest and episode blocks carry SHA-256 digests. Keep the entire directory when copying a dataset.
-
-Set `byte_limit` in bytes per dataset. The default is one decimal GB. The limit applies to logical file sizes in that directory, with a small reserve for metadata. Allow extra space for filesystem allocation, logs, temporary files and other concurrent tasks. Check the [resource estimate](https://github.com/ACabrejas/Vissim_RL_Traffic_Lights_Control/blob/shareable-tsc/docs/performance.md) before choosing an episode count. Leave the original dataset intact when [relabeling rewards offline](https://github.com/ACabrejas/Vissim_RL_Traffic_Lights_Control/blob/shareable-tsc/docs/offline.md).
-
-## Prepare a local archive
-
-Run `data.archive("runs/collection.zip", byte_limit=50000000)` on a closed collection. The archive contains the manifest, compressed blocks and a SHA-256 inventory. The writer checks the archive before publishing the file and refuses to overwrite an existing destination. Use a local filesystem that supports hard links. Keep enough free space for both copies. The command performs no upload.
+Copy a dataset's whole directory. The manifest and compressed episode blocks are checked when read. Keep the original intact when you relabel scores. Continue in **Offline analysis**, or see the [collection reference](https://github.com/ACabrejas/Vissim_RL_Traffic_Lights_Control/blob/shareable-tsc/docs/collection.md) for storage, inputs and archiving.

@@ -1,22 +1,24 @@
-# Watch a controller
+# Watch what the controller asked for
 
-## A fixed plan
+Play the comparison film in **Project overview**. Follow a moment when vehicles arrive at a red light. The queue line counts halted vehicles on every incoming lane, including lanes outside the frame.
 
-```powershell
-python -m rl_tsc.watch --scenario protected_cross --composition mixed_urban --pedestrians 240 --gui
+## Replay the lesson
+
+Complete **First run** to create the local checkpoint. This headless command uses its saved traffic settings and prints the final metrics as JSON.
+
+```sh
+python -m junctionrl.watch --headless --run runs/lesson --policy-seed 15 --seed 50
 ```
 
-Choose `--speed slow`, `normal`, `fast` or `unlimited`. SUMO-GUI opens only when you include `--gui`. Windows uses TraCI for that connection. Omit the flag to run in-process without a window.
+Run the same command with `--policy fixed` to compare the fixed reference on the same seed. To open SUMO-GUI on a supported desktop, use `--gui --speed slow` in place of `--headless`. The GUI connects to a separate simulator through TraCI. The Windows headless example uses in-process libsumo. Only load checkpoints you trust.
 
-## Local PPO checkpoints
+## Historical exploratory pair
 
-Both local experiments used the vehicle-only eight-stage protected crossroads with arterial demand. The 900-second horizon contains 300 decisions. A PPO update uses one complete episode and minibatches of 60. Both runs used CPU, policy seed 41, four validation seeds and eight evaluation seeds.
+The two earlier PPO runs used the eight-stage crossroads, arterial demand, 900 simulated seconds and policy seed 41. Each used four validation seeds and eight evaluation seeds.
 
-```powershell
-python -m rl_tsc.watch --run runs/morning/queue_sum --policy-seed 41 --seed 1001 --gui
-python -m rl_tsc.watch --run runs/morning/queue_squared --policy-seed 41 --seed 1001 --gui
+```sh
+python -m junctionrl.watch --run runs/morning/queue_sum --policy-seed 41 --seed 1001 --gui
+python -m junctionrl.watch --run runs/morning/queue_squared --policy-seed 41 --seed 1001 --gui
 ```
 
-The second policy penalises the sum of individual squared queues. Compare the service on each approach and check how many scheduled vehicles entered the network. Open `runs\morning\review\index.html` in a browser for the local plots. Regenerate them with `python examples/training_review.py`.
-
-These are exploratory runs from revision `785ea80`. One learner seed per objective gives no estimate of the variability between training runs. [Playback options](https://github.com/ACabrejas/Vissim_RL_Traffic_Lights_Control/blob/shareable-tsc/docs/watch.md)
+Use them only if the original `runs/morning` files are available. The squared reward puts a larger penalty on long individual queues. A single learner seed per objective cannot show how the comparison changes across retraining runs. See [playback settings](https://github.com/ACabrejas/Vissim_RL_Traffic_Lights_Control/blob/shareable-tsc/docs/watch.md).

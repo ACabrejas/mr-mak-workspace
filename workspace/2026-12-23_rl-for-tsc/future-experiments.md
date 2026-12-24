@@ -1,6 +1,6 @@
 # Future work
 
-The first section collects research proposals. The final section covers a possible graphical interface for the toolkit.
+The first section collects research proposals. The software proposals cover portable replay and a graphical interface.
 
 The three working papers use one synthetic junction and a single demand profile. The proposed studies would require fresh traffic and independent training runs. The separate release validation exercise checks the learning pipeline.
 
@@ -19,6 +19,14 @@ Study C measures coverage and sensitivity. Test their practical value by holding
 ## Before a campaign
 
 Use the manual chapter **Design an experiment** to select the horizon, pilot and evaluation separation, learner replication and primary outcomes. Check that the chosen measurements support relabelling. Calculate storage for the full collection and temporary files. A new scientific campaign or cloud execution requires a separate decision.
+
+## Software proposal · Replay on Windows and Linux
+
+**Current limitation.** Ordinary training and collection can use Linux with TraCI. Study C relies on replaying the original actions up to a decision before trying alternatives. JunctionRL currently permits this only on Windows with in-process libsumo 1.29.0. Native snapshot reload diverged in earlier checks.
+
+Detect the operating system, installed SUMO version and active backend at runtime. Keep the verified Windows path. Test Linux with TraCI and, where available, Linux libsumo independently. Select a replay method only for combinations that pass validation. For unsupported combinations, explain the limitation and leave ordinary experiments available.
+
+**Acceptance test.** On each platform, compare an uninterrupted run with a fresh replay of the same seed and actions. Check vehicles, signals, observations and rewards through arrivals, lane changes and congestion. Repeat the original action after a branch and verify that continuing the main trajectory gives the reference result. Record the first divergence, backend, version and runtime. Test cross-platform replay separately before moving a Windows reference to Linux.
 
 ## Software proposal · Graphical interface
 

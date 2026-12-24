@@ -46,7 +46,7 @@ video{background:#0a1924;aspect-ratio:16/9}figure{background:var(--mak-surface);
 <body><main class="container">
 <div class="strap">SUMO · 13 layouts</div>
 <h1>Explore the SUMO layouts</h1>
-<p>A <strong>movement</strong> takes traffic from an incoming lane to an outgoing lane. A <strong>stage</strong> gives a compatible set of movements a green signal. Start with the protected cross. Compare stage 0 with stage 2 to see where the turning traffic goes.</p>
+<p>A <strong>movement</strong> takes traffic from an incoming lane to an outgoing lane. A <strong>stage</strong> gives a compatible set of movements a green signal. Select <strong>Protected crossroads</strong>. Choose <strong>Stage 0</strong> to see the through movements, then choose <strong>Stage 2</strong> to find the protected left turns. Follow the green arrows from the entering lane to the receiving lane.</p>
 <section aria-label="Interactive stage plan">
 <div class="controls">
 <label>Road layout<select id="layout"></select></label>
@@ -75,7 +75,7 @@ video{background:#0a1924;aspect-ratio:16/9}figure{background:var(--mak-surface);
     <figcaption><strong>From request to green</strong> · 77 s · 4× <a download href="media/signals.mp4">Save MP4</a><br>Watch the requested stage alongside the signal in force. A request can wait for the minimum green. A change takes 3 s of amber and 3 s of all-red.</figcaption></figure></div>
 
 <h2>Where does the traffic come from?</h2>
-<p>Each second, the demand generator tests whether a vehicle is due to depart at each entry. The probability is the hourly rate divided by 3,600. Try changing the selected layout, then compare arterial and tidal demand. The bars give the combined demand at the network boundary.</p>
+<p>Each second, the demand generator tests whether a vehicle is due to depart at each entry. The probability is the hourly rate divided by 3,600. Choose <strong>Tidal</strong> and select the first and last time bins. Compare the north and south rates as the heavier direction changes. The bars give the combined demand at the network boundary.</p>
 <section aria-label="Demand profile explorer">
 <div class="controls">
 <label>Demand profile<select id="demand"></select></label>
@@ -109,7 +109,7 @@ video{background:#0a1924;aspect-ratio:16/9}figure{background:var(--mak-surface);
     <figcaption><strong>Following a platoon</strong> · 77 s · 4× <a download href="media/corridor.mp4">Save MP4</a><br>North points right. Watch groups of vehicles leave each green and approach the next signal. The coordinated fixed programme offsets the three signals, 180 m apart.</figcaption></figure></div>
 <h2>Reproduce the view</h2>
 <p>From the source checkout with the films extra installed, run <code>python -m examples.films</code>. Find the diagrams, silent videos and seed information under <code>runs/gallery</code>. The replay uses the simulator’s positions and one-second measurements. Intermediate pictures interpolate motion for smoother playback.</p>
-<p class="note">Layout and stage data come from the generated SUMO lane and signal definitions. Arrival rates come from <code>rl_tsc.demand.PROFILES</code> and vehicle shares from <code>rl_tsc.fleet.FLEETS</code>. These are synthetic traffic examples.</p>
+<p class="note">Layout and stage data come from the generated SUMO lane and signal definitions. Arrival rates come from <code>junctionrl.demand.PROFILES</code> and vehicle shares from <code>junctionrl.fleet.FLEETS</code>. These are synthetic traffic examples.</p>
 
 </main>
 <script>

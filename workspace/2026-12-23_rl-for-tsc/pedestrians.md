@@ -1,19 +1,21 @@
-# Pedestrians in SUMO
+# Share the junction with pedestrians
 
-Set `pedestrians` to an integer from 0 to 3,600 persons per hour per junction.
-It defaults to zero. Positive demand is available in all 13 SUMO layouts and
-can be combined with any fleet.
+In **Network gallery**, choose **Mixed urban** and play **Sharing the junction**. Watch the cars wait while pedestrians cross. In the exercise below, `360` sets a rate of 360 people per hour per junction. The traffic seed determines who actually arrives.
 
 ```python
-from rl_tsc.junction_env import JunctionEnv
+from junctionrl.junction_env import JunctionEnv
 
-with JunctionEnv("protected_cross", pedestrians=360, composition="mixed_urban") as env:
+with JunctionEnv("protected_cross", duration=180, pedestrians=360, composition="mixed_urban") as env:
     _, info = env.reset(options={"sumo_seed": 42})
     done = False
     while not done:
         _, _, done, _, info = env.step(env.baseline("fixed"))
     print(info["traffic_metrics"]["pedestrians"])
 ```
+
+Compare scheduled and completed pedestrian trips in the printed metrics. Set the pedestrian rate to zero to compare vehicle traffic under the same vehicle arrival schedule. Omit the pedestrian metric lookup for a vehicle-only run.
+
+## What the signal checks before WALK
 
 Positive demand adds 2 m pedestrian-only sidewalk lanes and signal-controlled
 crossings. SUMO connects sidewalks through walking areas. Each walker starts

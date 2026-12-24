@@ -18,18 +18,18 @@ h2:first-child,h3:first-child{margin-top:0}.tabs{display:flex;flex-wrap:wrap;gap
 .rule{display:block;border-left:3px solid var(--mak-accent);padding-left:16px;margin:1.3em 0}.stat{font-size:30px;line-height:1.2;display:block}
 .flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:24px 0}.flow div{padding:10px;border-radius:8px;border:1px solid var(--mak-border)}#operator{color:var(--mak-accent);font-weight:bold}
 </style></head>
-<body><main class="container"><div class="kicker">Learning laboratory · 13 online methods</div><h1>How a policy learns</h1><p class="intro">At each decision the learner sees a traffic observation. It can request a stage, then observe what happened and how the outcome scored. A fixed policy stops updating its parameters. The traffic keeps changing.</p>
+<body><main class="container"><div class="kicker">Learning laboratory · 13 online methods</div><h1>How a policy learns</h1><p class="intro">A policy uses the current traffic readings to choose a stage request. During training, a learning algorithm updates that policy from the outcome. Here you can inspect what changes across checkpoints and compare the methods available for a junction or a corridor.</p>
 <article><h2>One policy through training</h2><video controls playsinline preload="none" aria-label="One policy through training" poster="media/learning.png" src="media/learning.mp4"></video><p>Three checkpoints of one PPO run face the same traffic at the eight-stage junction. The learner used a linear queue reward and policy seed 71. Watch the requests at episodes 100, 750 and 1,500 with exploration off. The coloured lines count stopped vehicles across the incoming lanes.</p><small>Silent · 77 seconds · 4× simulated time · 300–600 s · traffic seed 400007 · interpolated positions · <a download href="media/learning.mp4">Save MP4</a></small></article>
-<section class="block"><h2>Choose an online learning rule</h2>
+<section class="block"><h2>Choose an online learning rule</h2><p>Choose <strong>One stage request</strong> to find DQN. Then switch to <strong>One per junction</strong>. The menu changes because a corridor asks the controller for several stages at once.</p>
 <div class="row"><label>Method<select id="method"></select></label><label>Action space<select id="action"><option value="junction">One stage request</option><option value="corridor">One per junction</option></select></label></div>
 <div class="flow"><div>Observation</div>→<div id="operator"></div>→<div>Stage request</div></div>
 <div id="explain"></div></section>
-<section class="block"><h2>How much does a future reward count?</h2>
+<section class="block"><h2>How much does a future reward count?</h2><p>Start at a 3-second interval. Move it to 9 seconds without changing <strong>Discount time</strong>. Watch the per-decision factor change to keep the same discount over elapsed time.</p>
 <div class="row"><label for="interval">Decision interval <output id="dt"></output> s<input id="interval" type="range" min="1" max="15" value="3"></label><label for="horizon">Discount time <output id="tau"></output> s<input type="range" min="10" max="240" id="horizon" value="90"></label></div>
 <div id="discount"></div><p>Each bar represents the fraction of a reward at that time retained in the present value. Under a fixed discount per decision, making decisions less often extends the physical horizon. With a fixed discount time, change the per-decision factor instead.</p></section><article><h2>How long should a request last?</h2><video controls playsinline preload="none" aria-label="How long should a request last?" poster="media/timing.png" src="media/timing.mp4"></video><p>Three PPO policies trained separately for 1,500 episodes with requests held for 3, 6 and 9 seconds respectively. Each used policy seed 71 and the linear queue reward. They face the same arrivals. The signal clock checks the held request every second. Differences reflect both timing and the learned policies.</p><small>Silent · 77 seconds · 4× simulated time · 300–600 s · traffic seed 400007 · interpolated positions · <a download href="media/timing.mp4">Save MP4</a></small></article>
 <section class="block"><h2>Two ways to use stored experience</h2><p>Replay inside a DQN learner samples past transitions while the learner is still changing the traffic it sees. Offline learning fixes the collection first. The resulting policy can only learn directly from the recorded choices. Inspect the Data lab before choosing how to sample.</p>
 <label>Batch method<select id="batch"></select></label><p id="batchDesc"></p>
-<p>Use the separate <code>rl_tsc.batch_learning</code> interface with a fixed discrete action space and flat observations. Five methods produce policies. Fitted Q Evaluation estimates a specified policy's returns. It cannot supply a new controller.</p></section>
+<p>Use the separate <code>junctionrl.batch_learning</code> interface with a fixed discrete action space and flat observations. Five methods produce policies. Fitted Q Evaluation estimates a specified policy's returns. It cannot supply a new controller.</p></section>
 <p>Open Diagnostics for recorded optimiser measurements from small software tests. Open Explorer for training histories and traffic results from the 27 original learners. These two sources answer different questions.</p>
 </main><script>
 const $=id=>document.getElementById(id),show=(id,v)=>$(id).textContent=v;
@@ -40,7 +40,7 @@ function menu(){
 function update(){
  const [key,t,f,a,b,url]=methods.find(x=>x[0]===$('method').value),c=caps[key];
  show('operator',c.recurrent?'LSTM memory + actor':c.masked?'Masked actor':f==='Distributional'?'Return distribution':f==='Value based'?'Action values':'Actor');
- $('explain').innerHTML='<div class="label">'+f+'</div><h3>'+t+'</h3><p>'+a+'</p><p>'+b+'</p><pre>algorithm.name = '+key+'\nToolkit overrides '+JSON.stringify(c.defaults)+'</pre><p>Permitted parameters · '+c.parameters.join(', ')+'</p><a>Read the method reference</a>';
+ $('explain').innerHTML='<div class="label">'+f+'</div><h3>'+t+'</h3><p>'+a+'</p><p>'+b+'</p><pre>algorithm:\n  name: '+key+'\n  parameters: '+JSON.stringify(c.defaults)+'</pre><p>Permitted parameters · '+c.parameters.join(', ')+'</p><a>Read the method reference</a>';
  $('explain').querySelector('a').href=url;
 }
 function horizon(){

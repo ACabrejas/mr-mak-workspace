@@ -1,4 +1,16 @@
-# How much time and space will a collection need?
+# Budget a collection
+
+Open **Data lab** and choose `protected_cross`, **research** and **10,000** episodes. The calculator should show about 415 MB of recordings. Change to **minimal** and watch what happens to the size. **Record data** explains which measurements that change removes.
+
+## Allow for two workers and other files
+
+```sh
+python -m junctionrl.estimate --report docs/results/collection-costs.json --scenario protected_cross --profile research --episodes 10000 --workers 2 --existing-gb 32 --temporary-gb 2
+```
+
+This example reserves 32 GB for existing files and 2 GB for temporary files. Under the measured conditions the estimate is **34.415 GB total** and **64 minutes**. Replace both allowances with your own numbers and check `fits`. The estimate covers collection, while learner updates, checkpoints and extra copies need their own allowance.
+
+The storage calculation uses the largest observed compressed episode block for each proposed episode, plus one fixed dataset allowance per active worker. A new episode can exceed this maximum. Reserve additional space for checkpoints, offline copies, archives and report files. The estimator describes data collection with a queue controller. Gradient updates and policy checkpointing require separate allowances.
 
 ## Did consolidation change collection speed?
 
@@ -12,24 +24,6 @@ The comparison used the same seeds, layout, controller, profile and decision cou
 | Two signals | Research | 0.584 | 0.538 |
 
 All 72 recorded episode blocks were identical. The protected crossroads with minimal recording took slightly longer, from 0.403 to 0.416 seconds. These short runs measure this computer under a particular load. See the manual for all profiles, commands and limitations. Raw repeats are in `docs/results/collection-comparison.json`.
-
-## Estimate a collection
-
-Before running a large collection, choose the layout, traffic, recording profile, episode length and worker count. The time and space per episode depend on all five choices. For example, 10,000 episodes of 900 seconds each cover 2,500 hours of simulated traffic. At three-second decisions that is three million transitions.
-
-In **Data lab**, change the network, episode count and recording profile for an immediate estimate. Use the command below to include existing files and temporary headroom.
-
-## Check a proposed budget without running SUMO
-
-The calibration report at `docs/results/collection-costs.json` contains measurements made on a Windows laptop using Python 3.11.5 and libsumo 1.29.0. From a source checkout run
-
-```sh
-python -m rl_tsc.estimate --report docs/results/collection-costs.json --scenario protected_cross --profile research --episodes 10000 --workers 2 --existing-gb 32 --temporary-gb 2
-```
-
-The values 32 and 2 reserve 32 GB for existing files and 2 GB for working space. Substitute the actual footprint and headroom for your project. The estimator uses decimal GB, with a configurable total limit up to 100 GB. In this example the result is about 415 MB for the recorded episodes and 34.415 GB overall. Check `fits` before scheduling. The projected wall time is about 64 minutes for two workers under the measured conditions. The small timing sample below shows why this is a planning estimate.
-
-The storage calculation uses the largest observed compressed episode block for each proposed episode, plus one fixed dataset allowance per active worker. A new episode can exceed this maximum. Reserve additional space for checkpoints, offline copies, archives and report files. The estimator describes data collection with a queue controller. Gradient updates and policy checkpointing require separate allowances.
 
 ## What was measured?
 
@@ -65,7 +59,7 @@ For parallel collection, two processes each wrote four protected-cross research 
 
 ```sh
 python examples/profile_collection.py --duration 900 --episodes 4 --output collection-benchmark.json
-python -m rl_tsc.estimate --report collection-benchmark.json --scenario pair --profile diagnostic --episodes 10000 --existing-gb 32 --temporary-gb 2
+python -m junctionrl.estimate --report collection-benchmark.json --scenario pair --profile diagnostic --episodes 10000 --existing-gb 32 --temporary-gb 2
 ```
 
 The benchmark uses temporary datasets and retains only the requested JSON file. Each command runs one calibration repeat. The example supports `protected_cross` and `pair`. For a different demand, vehicle composition, signal plan or layout, obtain a local measurement with that configuration before extrapolating. Reusing the same file will return the profile measured in that file.

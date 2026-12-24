@@ -1,25 +1,28 @@
-# Reconstruct and branch a SUMO junction
+# Try a different request from the same decision
 
-For the original comparison of native snapshots and replay, use the protected junction below. In the expanded local runner the dataset branch command also supports a verified replay path on all five generated junctions with default stages, cars only, no pedestrians and native queue-sum scoring. The short checks used Windows libsumo 1.29.0. Run the qualification for each actual record. A newly repeated replay can verify microscopic consistency between the two reconstructions. A stored observation cannot prove the hidden state of the original collection. See **Branch lab** for the 18 sampled decisions and the manual's runner reference for the command.
+Open **Branch lab** and choose a traffic seed. The bars compare new requests with the recorded controller's request. Rightward bars saved queueing over the same continuation. The original request should reproduce the original outcome.
 
-The reconstruction example uses the eight-stage `protected_cross` junction with the default timing and queue-sum reward. It runs with in-process libsumo 1.29.0 on Windows. Each episode starts from the same seeded demand generator, network and simulator settings. The seed fixes the scheduled arrivals and turning movements. After a branch, insertion times can still change as queues affect the available road space.
+## Branch a recorded lesson
 
-    python -m pip install -e ".[gymnasium]"
-    python examples/check_reconstruction.py
+Run this after **First run** on Windows with in-process libsumo 1.29.0.
 
-The example prints JSON for a fixed controller and a seeded random controller. The fixed run lasts 91 seconds with traffic seed 7 and a checkpoint at second 45. The random run lasts 361 seconds with traffic seed 733, action RNG seed 49 and a checkpoint at second 201. Both use the built-in near-saturation demand profile. The random run recorded a peak queue of 81 vehicles, up to 33 vehicles waiting for insertion and 55 observed same-edge lane changes. The count uses lane IDs on consecutive seconds, so changes between samples can go uncounted.
+```sh
+junctionrl branch --source runs/lesson/policies/15/experience --episode-id ppo:15:1 --decision 0 --horizon 14 --all-distinct --run runs/branches
+```
 
-## Reconstruction methods
+The first hold is nine seconds and the comparison ends after five seconds of the next one. Only the first request is changed. The later requests follow the recorded sequence. A positive reward difference means fewer halted vehicle-seconds over the comparison.
 
-`record_episode` stores the action requests, decision times and an immutable trace. Each frame includes vehicle identity, road and lane, route progress, position, speed, waiting and time loss, departure and arrival events, pending insertions, the actual signal, Python stage-clock fields, queue observations and reward. It also records cumulative queue seconds, teleports and collisions. Second zero carries the initial observation and a zero reward.
+A saved recording gives part of the traffic state. JunctionRL reconstructs the episode from its seed and requests, compares the saved measurements and verifies a fresh replay against the reconstruction. The dataset keeps the alternatives together with the source. Keep the same family together when splitting for offline learning.
 
-Use `save_recipe(source, path)` to store the settings, requests and provenance in a compact JSON file. `load_recipe(path)` runs the episode in a new session and checks that the input files, simulator and full trace match their recorded fingerprints.
+Short replay checks cover five generated junctions with cars only, default stages and clock, and queue-sum scoring. The longer native snapshot comparison below used `protected_cross`. Check [replay qualification](https://github.com/ACabrejas/Vissim_RL_Traffic_Lights_Control/blob/shareable-tsc/docs/reconstruction.md) before changing the setup.
 
-`check_reconstruction` resets the simulator, plays the stored requests and checks the prefix and continuation against the reference one second at a time. It also tries three SUMO-native variants. The quick loads use `simulation.saveState` and `simulation.loadState`, first with the default options and then with RNG state and 16 decimal places. The full reload uses the same high-precision snapshot, original route file and snapshot time as `--begin`.
+## Test replay against snapshots
 
-The native tests construct each checkpoint from the verified prefix, keeping the Python clock, reward bookkeeping and history in memory. They compare the loaded SUMO measurements before reissuing the last online signal command, refreshing queue subscriptions and continuing with the same recorded requests. A full reload emitted SUMO's warning that it ignored the saved `online` traffic light program. The branch method restores the online command and Python controller state by running the original requests from reset.
+```sh
+python examples/check_reconstruction.py
+```
 
-SUMO documents that saving RNG state is optional and its serialized representation is platform-dependent. Snapshot precision is configurable. The saved state omits upcoming departures, internal lane-change model state and internal state used by some car-following models. The quick load can miss vehicles from incrementally loaded route files or flows. SUMO documents non-incremental loading of explicit trips and vehicles via additional files as a way to preserve those inputs. The full reload in this example uses the original generated route file, which contains explicit vehicles. [SUMO save and load](https://sumo.dlr.de/docs/Simulation/SaveAndLoad.html), [TraCI simulation state](https://sumo.dlr.de/docs/TraCI/Change_Simulation_State.html)
+The fixed case uses a 91-second episode with seed 7 and a checkpoint at second 45. The random case uses a 361-second episode with traffic seed 733, action seed 49 and a checkpoint at second 201. The random run reached a peak queue of 81 vehicles, up to 33 awaiting insertion and 55 observed lane changes. These are two software checks on Windows with libsumo 1.29.0.
 
 ## Measured results
 
@@ -40,54 +43,4 @@ Departure counts compare IDs that actually entered during the continuation. Vehi
 
 In one local run, restoring the fixed case took 45 ms by replay, 14–17 ms by quick load and 35 ms by full reload. For the random case the corresponding times were 149 ms, 16–17 ms and 47 ms. Restore timing includes trace capture, and replay includes prefix verification. Native gzip checkpoints were about 4.7–7.3 kB and 8.2–13.0 kB respectively. The replay configuration, provenance, request prefix and one hash per prefix frame took about 3.5 kB and 14.0 kB as compact JSON. This size excludes the full source trace used to diagnose mismatches. The example reports save or encoding time, restore time and continuation time separately. These figures characterize two runs on one machine.
 
-## Counterfactual requests
-
-```python
-from rl_tsc.counterfactual import compare_requests, equivalent_requests, sample_decisions
-from rl_tsc.reconstruction import ReplayConfig, record_episode
-
-source = record_episode(ReplayConfig(seed=7, duration_s=91), "fixed")
-indices = sample_decisions(
-    source, count=1, seed=313, horizon_s=29,
-    minimum_queue=5, require_switch_opportunity=True,
-)
-index = indices[0]
-original = source.actions[index]
-branches = compare_requests(
-    source, index, (original, (original + 1) % 8), horizon_s=29,
-)
-
-for branch in branches:
-    print(branch.start_s, branch.end_s, branch.action, branch.reward_delta)
-print(equivalent_requests(branches))
-```
-
-A fork starts immediately before a recorded decision. Each alternative gets a fresh simulator instance, validates the source identifier and input hashes, and checks every observed prefix frame through the fork. A mismatch aborts the branch. A valid alternative is a stage index from 0 through 7. The controller still applies minimum green, maximum green, amber and all-red timing. A request can have no effect during clearance or minimum green. Different requests can also emit the same amber while committing different targets. The result reports changes to both the signal and clock during the sampled portion of the first decision, and groups requests with matching full measured continuations.
-
-By default the alternative receives the original recorded requests at their original decision boundaries. Pass `continuation_policy` to apply a deterministic, frozen observation-to-request callable after the first decision. The reference then uses the original request at the fork and the same callable thereafter. Each rollout supplies its own observation to the callable. Use a policy with fixed weights and deterministic inference.
-
-The compared continuations cover the same absolute seconds, including a partial final decision when needed. The reward delta is alternative minus matched reference and is positive when cumulative queue seconds are lower. The result identifies the source episode, fork, state hash, request sequences and comparison interval. The supplied source trajectory is immutable and can be reused for other branches.
-
-To export a continuation, call `write_branch(writer, source, branch)` with an `rl_tsc.dataset.DatasetWriter`. Each transition records its absolute time, executed signal intervals, observations, reward and aggregate traffic. A branch that ends before the source episode horizon is marked truncated. The source episode ID serves as both the parent and the dataset family. Use `write_source(writer, source)` to include its complete trajectory in the same family. Keep families together in dataset splits to avoid placing branches from one source trajectory in different splits.
-
-The supported experiment uses explicit seeded demands, the packaged protected junction, its three-second decision interval, the built-in clock and queue-sum reward. The supported policy interface records a sequence, a callable that takes the observation tuple, or the built-in `fixed` and `queue` policies. A regenerated trace is checked against the recorded measurements. Internal SUMO state outside these measurements and arbitrary third-party policy state are outside the verification. A single libsumo process supports one active simulation, so alternatives run sequentially.
-
-## Keep a replay recipe
-
-Save the seed, demand, actions, input fingerprints and expected trajectory identity. Loading a recipe starts a fresh simulation and checks the complete microscopic trace. Store the source and its alternatives in one [dataset](https://github.com/ACabrejas/Vissim_RL_Traffic_Lights_Control/blob/shareable-tsc/docs/collection.md).
-
-```python
-from pathlib import Path
-from rl_tsc.reconstruction import save_recipe, load_recipe
-from rl_tsc.counterfactual import write_source, write_branch
-from rl_tsc.dataset import DatasetWriter
-
-save_recipe(source, Path("runs/decision.json"))
-verified = load_recipe(Path("runs/decision.json"))
-writer = DatasetWriter("runs/alternatives", {"scenario": "protected_cross"})
-write_source(writer, verified)
-for branch in branches:
-    write_branch(writer, verified, branch)
-```
-
-The recipe retains no individual vehicle traces. A fresh replay builds them in memory. If an input or a single recorded frame changes, the check fails. Keep a copy of the exact software revision with the recipe.
+Read the [counterfactual API](https://github.com/ACabrejas/Vissim_RL_Traffic_Lights_Control/blob/shareable-tsc/docs/reconstruction.md) for source recipes, choice of decision and deterministic continuation policies. A learner checkpoint saves its model and training state. A replay recipe captures the traffic inputs and requests needed to reconstruct a trajectory.

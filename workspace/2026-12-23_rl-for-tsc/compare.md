@@ -1,30 +1,19 @@
-# Read results
+# Read a comparison
 
-Start at the run directory you selected with `--run`. For the example in **Experiments**, open `runs/lesson`.
+Open `runs/lesson/report.html` from **First run**. To compare what the controllers did to traffic, select **Mean queue** and choose **Queue** as the reference. A value of −2 means the learner had two fewer halted vehicles on average for that traffic seed.
 
-| File or directory | What to check |
+1. Pick one held-out seed. Check its scheduled, inserted and completed counts before reading queue or arrival-time averages. Fewer admitted vehicles can make the measured queue smaller.
+2. Change the reference to **Fixed**. The learner and traffic stay the same. The difference changes because the reference changes.
+3. Set the training rolling window to **1**. Look at each raw episode before smoothing. The training arrivals vary, so a change in return also reflects the traffic the learner encountered.
+4. Look at the validation panel. It evaluates each checkpoint on the same validation traffic. Use those scores during development. Save separate traffic for the final comparison.
+
+| File | Use |
 | --- | --- |
-| `manifest.json` | Resolved configuration, simulator backend, package versions and source revision where available |
-| `policies/` | Learner seeds, saved models, checkpoint state, completed episodes, partial decisions and optional TensorBoard logs |
-| `validation.json` | Development measurements for completed policies |
-| `evaluation.json` | Held-out measurements for the policies and reference controllers on matched traffic |
-| `report.json` | Differences by policy and baseline, completed episode counts and budget checks |
-| `report.html` | Interactive learning curves, held-out outcomes, diagnostics and downloadable SVG and CSV |
-| `report.csv` | Paired differences by reference and learner |
-| `policies/15/diagnostics.jsonl` | Update scalars in the short lesson |
-| `policies/15/experience` | Optional episode records in the short lesson |
+| `manifest.json` | Confirm the road, traffic, timing and seed roles |
+| `report.csv` | Keep signed paired differences with their traffic identifiers |
+| `policies/15/diagnostics.jsonl` | Inspect what the learner recorded at update boundaries |
+| `policies/15/experience` | Inspect observations, requested stages and executed seconds |
 
-A rolling window of one gives raw values. A larger trailing window suppresses isolated events. Compare the plotted data export with the raw episode export before interpreting a trend. Optimisation loss and journey time loss have different units. Read the former with the algorithm definition and the latter with admitted and unfinished demand.
+An optimisation loss measures the learner's update. Journey time loss measures traffic. A learner can predict poor traffic accurately. Open **Diagnostics** to see the difference.
 
-## Read a matched pair
-
-1. Confirm the same road, permitted movements, signal timings, horizon and scheduled traffic.
-2. Compare scheduled, inserted and completed trips. A short queue can coincide with vehicles waiting outside the network.
-3. Check mean halted vehicles alongside throughput, waiting and time loss where available. Arrival averages describe only completed trips.
-4. Inspect each learner seed and each traffic seed. Variation across traffic seeds says little about how much retraining changes the policy.
-
-## Before reporting performance
-
-Require **at least 1,500 completed training episodes per reported policy**. Define the comparison in advance, train independent models, keep evaluation traffic separate from tuning and document any unequal information available to the controllers. Check learning curves and the checkpoint selection rule. A flag in the report can confirm the episode floor. It cannot determine whether the experiment answers the research question.
-
-Use [the reporting requirements](https://github.com/ACabrejas/Vissim_RL_Traffic_Lights_Control/blob/shareable-tsc/docs/agents.md#report-learned-controller-performance) and [metric definitions](https://github.com/ACabrejas/Vissim_RL_Traffic_Lights_Control/blob/shareable-tsc/docs/experiments.md). Only load models and replay buffers from trusted sources.
+The four-episode exercise checks the workflow. Before reporting learned performance, set the comparison in advance, train independent seeds, separate selection from evaluation and require at least **1,500 completed training episodes per reported policy**. Read the [reporting guide](https://github.com/ACabrejas/Vissim_RL_Traffic_Lights_Control/blob/shareable-tsc/docs/reports.md) and [experiment requirements](https://github.com/ACabrejas/Vissim_RL_Traffic_Lights_Control/blob/shareable-tsc/docs/agents.md#report-learned-controller-performance).

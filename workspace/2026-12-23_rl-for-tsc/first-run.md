@@ -1,38 +1,37 @@
 # First run
 
-You need a local source checkout, Python 3.11 and a terminal. The commands below use PowerShell. Open the project folder first. The active branch in this workspace contains local additions beyond the earlier hosted review.
+You will give two simple rules the same arrivals, then let PPO learn on four short runs. Use Python 3.11 and the JunctionRL source checkout. Start in the folder containing `pyproject.toml` and `examples`.
 
-## Install
+## Get the simulator ready
+
+In PowerShell, create a virtual environment if you do not already have one.
 
 ```powershell
 py -3.11 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e ".[experiment]"
+.\.venv\Scripts\Activate.ps1
 ```
 
-Skip creation if this checkout already has a working environment. The virtual environment keeps the package and SUMO libraries together. Windows uses in-process libsumo for headless operation. No SUMO window should open during these exercises.
+On Linux, run `python3.11 -m venv .venv` and `source .venv/bin/activate`. If PowerShell blocks activation, use `.\.venv\Scripts\python.exe` and the executables in the same folder. If you used the earlier package, follow the [migration steps](https://github.com/ACabrejas/Vissim_RL_Traffic_Lights_Control/blob/shareable-tsc/docs/changes.md#if-you-have-used-the-earlier-python-package). Follow the [installation checks](https://github.com/ACabrejas/Vissim_RL_Traffic_Lights_Control/blob/shareable-tsc/docs/first-run.md) if an import fails.
 
-## Compare two rules
-
-```powershell
-.\.venv\Scripts\rl-tsc-compare.exe --eval-seeds 1001 --eval-seconds 600
+```sh
+python -m pip install -e ".[experiment]"
+junctionrl-compare --eval-seeds 1001 --eval-seconds 600
 ```
 
-The command runs a fixed programme and a queue rule for ten simulated minutes each. Both see the same scheduled arrivals. Under `pairs`, compare scheduled vehicles with the number inserted and the number that arrived. Some may still be waiting to enter or travelling at the time limit.
+The fixed rule follows a clock. The queue rule asks to serve the busier axis. Each runs for ten simulated minutes on the two-stage crossroads. In the JSON, compare **scheduled**, **inserted** and **arrived**. Both rules receive the same scheduled traffic. Waiting to enter and still travelling at the cutoff are different outcomes.
 
-## Follow a learner from start to finish
+## Train and read a short run
 
-The example below runs four short episodes to check installation and recording. Use a new directory for a fresh run.
+The next example uses the eight-stage junction. A request covers up to nine seconds. Four 72-second episodes make 32 decisions.
 
-```powershell
-$tool = ".\.venv\Scripts\rl-tsc.exe"
-& $tool train --config examples/configs/recorded-junction.yaml --run runs/lesson
-& $tool evaluate --run runs/lesson
-& $tool report --run runs/lesson
-& $tool inspect --run runs/lesson/policies/15/experience
+```sh
+junctionrl train --config examples/configs/recorded-junction.yaml --run runs/lesson
+junctionrl validate-checkpoints --run runs/lesson
+junctionrl evaluate --run runs/lesson
+junctionrl report --run runs/lesson
+junctionrl inspect --run runs/lesson/policies/15/experience
 ```
 
-Open `runs/lesson/report.html`. In the training chart set the window to 1 to see the four raw values. The inspector should report 32 decisions and 288 simulated seconds. If interrupted after a checkpoint, run `& $tool resume --run runs/lesson`.
+Look for four validation measurements and **4 episodes, 32 transitions, 288 simulated seconds** in the inspection. Open `runs/lesson/report.html`, set the rolling window to **1** and look for four raw training points. Switch the reference from **Queue** to **Fixed** and notice which differences change.
 
-## Continue
-
-Open **Network gallery** to see a signal in motion. **Reward lab** explains the scores. **Learning lab** introduces controllers. **Explorer** shows the longer historical training runs. The complete software manual in `dist/MLforFlowOptimisation-manual.pdf` includes Linux instructions and troubleshooting.
+Use `junctionrl resume --run runs/lesson` after an interruption. To repeat the lesson from scratch, choose a new directory and use it in every command. The [full worked lesson](https://github.com/ACabrejas/Vissim_RL_Traffic_Lights_Control/blob/shareable-tsc/docs/first-run.md) follows a request through amber, all-red and green.

@@ -1,45 +1,28 @@
-# Experiments
+# Give the junction to a learner
 
-Use the local checkout for the expanded runner. Start with the four-episode configuration in **First run** before launching a larger job.
+Start with **First run**. Open `examples/configs/recorded-junction.yaml` and trace one setting from each section before editing a copy.
 
-## Choose the learner
+| Section | What it controls in the lesson |
+| --- | --- |
+| Environment | Eight-stage `protected_cross`, arterial traffic, 72 seconds and 9-second requests |
+| Algorithm | CPU PPO with eight decisions per rollout and one update epoch |
+| Training | Policy seed 15, traffic seeds 30–33, one checkpoint per complete episode |
+| Validation | Traffic seed 40 for comparing checkpoints |
+| Evaluation | Separate traffic seeds 50 and 51 for the final comparison |
 
-```powershell
-.\.venv\Scripts\python.exe -m pip install -e ".[advanced]"
-.\.venv\Scripts\rl-tsc.exe algorithms
+The policy seed sets up the learner and its exploratory choices. The traffic seeds draw vehicle arrivals. The `traffic_v1` input mapping scales the queue and clock fields for the model and gives stage identities their own indicator positions. The stored dataset keeps the original counts.
+
+## Change one setting
+
+Run `junctionrl algorithms` to see which methods accept your environment and their parameter names. DQN expects one discrete request. A corridor uses one request for each signal. Open **Learning lab** to compare the method families.
+
+Copy the YAML before changing a setting. Use a fresh `--run` directory. Validation traffic stays separate from training and final evaluation. A larger training budget can require extra decisions to finish the learner's native rollout.
+
+```sh
+junctionrl train --config examples/configs/recorded-junction.yaml --run runs/experiment
+junctionrl validate-checkpoints --run runs/experiment
 ```
 
-**Learning lab** describes all 13 names. The default experiment installation includes PPO, A2C, DQN, Double DQN, Dueling DQN, their combination, C51, Rainbow and discrete SAC. The advanced installation adds TRPO, recurrent PPO, maskable PPO and QR-DQN. Corridor requests are vectors. Choose PPO, A2C, TRPO, recurrent PPO or maskable PPO for that action space.
+In the unmodified exercise, `checkpoint-validation.json` should list four checkpoints for seed 40. Check the mean queue and admission totals before choosing a policy. To recover after an interruption, run `junctionrl resume --run runs/experiment`. Resume uses the last committed checkpoint and can repeat unfinished work.
 
-Use the **Diagnostics** selector to see what each learner stores. The six short episodes there check the software. Use independent training and evaluation budgets to answer a scientific question.
-
-## Read the neural network inputs
-
-The recorder retains vehicle counts and signal times. New online policies use `algorithm.inputs: traffic_v1` by default. Five queued vehicles become 0.5, ten become 0.667 and twenty become 0.8. A junction with eight stages receives separate indicators for the current stage and the target. Stage 8 has no greater numerical weight than stage 1. Green, clearance and remaining time are fractions of their respective limits.
-
-Use `inputs: raw` to reproduce the old input convention in a new training job. Existing policies load their original inputs. For the historical check, see **Studies A to C**. See the manual chapters on neural network inputs and learner diagnostics for the complete mapping.
-
-For saved policies run `rl-tsc validate-checkpoints --run runs/trial`, then regenerate the report. Check traffic outcomes on the validation seeds before interpreting the optimisation traces. The final evaluation uses separate traffic.
-
-## Configure traffic and recording
-
-Copy `examples/configs/recorded-junction.yaml` and change a single factor for a first comparison. In a staged junction, `decision_s` sets the hold. If the learner uses a discounted interval objective, keep the bootstrap factor consistent with its physical time scale. See the runner reference in the manual.
-
-Set `training.recording` to choose a measurement profile, episode sampling frequency and byte limit. Each learner has an independent experience directory. Omit this setting for training without portable transitions. Training draws, validation traffic and final evaluation traffic must be separate.
-
-## Run and recover
-
-```powershell
-$tool = ".\.venv\Scripts\rl-tsc.exe"
-& $tool train --config examples/configs/recorded-junction.yaml --run runs/lesson
-& $tool evaluate --run runs/lesson
-& $tool report --run runs/lesson
-```
-
-After interruption use `& $tool resume --run runs/lesson`. The runner reloads the committed learner, optimiser and any replay buffer. It restarts an incomplete traffic episode. Random number streams and the subsequent training trajectory can differ. Check the recorded discarded decisions and recovery count.
-
-For a longer example, `examples/configs/protected-cross.yaml` requests at least 1,500 episodes per training seed. Choose the budget from the research question, pilot variability and convergence evidence. A request for 1,500 episodes alone offers no guarantee of convergence.
-
-## Read the run
-
-Open `runs/lesson/report.html`. Set the rolling window to one, choose a traffic outcome, then switch between the fixed and queue references. The matched measurements are downloadable. Read **Read results** for diagnostics and **Record data** for the transition files.
+Read [method compatibility](https://github.com/ACabrejas/Vissim_RL_Traffic_Lights_Control/blob/shareable-tsc/docs/methods.md), [policy inputs](https://github.com/ACabrejas/Vissim_RL_Traffic_Lights_Control/blob/shareable-tsc/docs/inputs.md) and [runner settings](https://github.com/ACabrejas/Vissim_RL_Traffic_Lights_Control/blob/shareable-tsc/docs/runner-reference.md) before changing the action space, reward or recording profile.

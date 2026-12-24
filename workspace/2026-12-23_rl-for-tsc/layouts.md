@@ -1,6 +1,6 @@
 # SUMO networks
 
-The scenario name selects a road layout. A demand profile sets the traffic. A stage is a group of movements that can have green together.
+Choose **Network gallery → Protected crossroads**. Select stage 0, then stage 2. The green arrows show which turns may move together. Change the road layout and try the same question on the three-arm junction.
 
 ## Five junctions in order of complexity
 
@@ -16,7 +16,7 @@ The scenario name selects a road layout. A demand profile sets the traffic. A st
 
 The [junction guide](https://github.com/ACabrejas/Vissim_RL_Traffic_Lights_Control/blob/shareable-tsc/docs/junctions.md) explains the lane assignments, turn shares and fixed plans. SUMO generates the network from the road definitions and the toolkit checks candidate greens against the resulting conflicts. These designs are synthetic. They do not recreate the original Vissim intersections.
 
-## The other eight scenarios
+## Choose a simpler junction or a corridor
 
 | Family | Scenarios | What to change |
 | --- | --- | --- |
