@@ -16,6 +16,14 @@ Open each `plan.json`. Compare the three learner seeds and the ordered training,
 
 The [experimental Batch operator](https://github.com/ACabrejas/JunctionRL/blob/v0.2.1/docs/deployment.md) keeps a journal of the reviewed plan, scheduler handles and attempts. If submission times out, reconnect to the recorded job before trying anything else. On retrieval, check the report and verify that the models and recordings you need are present before removing the remote copy. Software tests used a simulated Google Cloud CLI. Live Batch and Slurm execution remain unverified. The 0.2.1 browser runs studies locally and exports scheduler recipes. Remote submission and monitoring from the browser are planned for 0.2.2.
 
+## Try the 0.2.2 development preview
+
+Use a checkout of the [review branch](https://github.com/ACabrejas/JunctionRL/tree/work/batch-0.2.2) with the GUI dependencies installed. Start the workbench with `junctionrl-gui --workspace my-study --batch-preview`. Choose a study with two decision intervals. In **Review Batch**, select the second variant and compare its seeds and interval with the exported YAML. Check the machine size, time limit and destination before saving the review. Reopen the same workspace and look under **Local jobs → Batch history**.
+
+The preview needs no Google account. It stores a proposed job locally and cannot submit it. The [development checks](https://github.com/ACabrejas/JunctionRL/actions/runs/51654202836) passed on Windows and Linux. A separate Windows check opened Linux Docker results twice through simulated transport and verified eight report files without loading model weights.
+
+Google sign-in and project billing are separate checks. On 24 December 2026, the CLI authenticated successfully and the research project reported billing disabled. No live job ran. Before authorising external work, check the current billing link, remaining credit, expiry and coverage for every resource the trial would use.
+
 ## What the Linux check established
 
 The [0.2.1 Docker job](https://github.com/ACabrejas/JunctionRL/actions/runs/51647859657/job/159646184083) built [e95a1ee](https://github.com/ACabrejas/JunctionRL/tree/e95a1eefd99db11def2f192c1b8f0db9e56078ad). This temporary image used Python 3.12, CPU PyTorch and SUMO 1.29.0 through TraCI. Docker reported 620,708,121 bytes and image ID `sha256:443e163b3f886b5e568954ea0561208a1184e1408412dd27941623f850ea2ba5`. No registry image was published.

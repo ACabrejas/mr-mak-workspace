@@ -29,7 +29,7 @@ The original models and datasets remain in the local development checkout under 
 
 ## Next releases
 
-- **0.2.2** · Verify a bounded Google Batch job, retrieval, cancellation and cleanup before connecting the remote workbench controls. Keep local execution available. External actions require approval and verified cost coverage.
+- **0.2.2 development** · [Review a proposed Batch job](cloud.md) locally. Live submission, cancellation, retrieval and cleanup still need an authorised trial with verified cost coverage.
 - **0.3** · Keep the research notebook, evidence references and supervised agent proposals together. Accepting a draft and authorising execution are separate decisions. See **Future work**.
 
 For a new network, repeat the reconstruction checks on the intended simulator build. Native snapshot continuation diverged in the congested fixture. Vissim remains a compatibility adapter tested with simulated COM objects. The supported examples use SUMO.

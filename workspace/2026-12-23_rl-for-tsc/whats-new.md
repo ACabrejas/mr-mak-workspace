@@ -1,5 +1,9 @@
 # Changes
 
+## 0.2.2 development · 24 December 2026
+
+The [Batch preview](cloud.md) saves a review of one training variant. You can inspect its seeds and resource requests, close the browser and return to the same review. The published 0.2.1 package still offers local execution and offline exports. Live Batch verification remains open.
+
 ## JunctionRL 0.2.1 · 24 December 2026
 
 - **First run** covers the local browser and terminal lessons. **Project overview** shows the designer and the signal inspector.
