@@ -233,6 +233,24 @@ test('malformed synced plugin files are skipped without breaking the inventory',
   assert.deepEqual(result.problems, []);
 });
 
+test('interactive PTYs drop Codex command colour suppression without changing the host or batch jobs', () => {
+  const saved = Object.fromEntries(['TERM', 'NO_COLOR', 'CODEX_CI'].map(key => [key, process.env[key]]));
+  try {
+    Object.assign(process.env, { TERM: 'dumb', NO_COLOR: '1', CODEX_CI: '1' });
+    const env = childEnvironment(undefined, { interactive: true });
+    assert.equal(env.NO_COLOR, undefined);
+    assert.equal(env.CODEX_CI, undefined);
+    assert.equal(env.TERM, 'xterm-256color');
+    assert.equal(env.COLORTERM, 'truecolor');
+    assert.equal(childEnvironment().NO_COLOR, '1');
+    assert.equal(process.env.NO_COLOR, '1');
+    delete process.env.CODEX_CI;
+    assert.equal(childEnvironment(undefined, { interactive: true }).NO_COLOR, '1');
+  } finally {
+    for (const [key, value] of Object.entries(saved)) if (value === undefined) delete process.env[key]; else process.env[key] = value;
+  }
+});
+
 test('agent environment drops the identity of a parent Claude Code or Codex session', () => {
   const keys=['CLAUDECODE','CLAUDE_CODE_CHILD_SESSION','CLAUDE_CODE_SESSION_ID','CLAUDE_CODE_MESSAGING_TOKEN','CLAUDE_PID','CODEX_COMPANION_SESSION_ID'];
   const saved=Object.fromEntries([...keys,'CLAUDE_CONFIG_DIR'].map(key=>[key,process.env[key]]));

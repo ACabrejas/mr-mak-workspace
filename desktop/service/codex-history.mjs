@@ -23,7 +23,7 @@ export async function readCodexMetadata(file) {
         const record = JSON.parse(Buffer.concat(chunks).toString('utf8').replace(/^\uFEFF/, ''));
         const meta = record.payload;
         if (record.type !== 'session_meta' || !uuid.test(meta?.id || '')) return null;
-        return { id: meta.id, cwd: meta.cwd, source: meta.source, originator: meta.originator, threadSource: meta.thread_source, historyBase: meta.history_base };
+        return { id: meta.id, created: Date.parse(meta.timestamp), cwd: meta.cwd, source: meta.source, originator: meta.originator, threadSource: meta.thread_source, historyBase: meta.history_base, forkParent: meta.forked_from_id };
       }
       offset += bytesRead;
     }
@@ -74,7 +74,7 @@ export async function findCodexChat(session, { full = false, now = Date.now(), h
   const matches = [];
   for await (const file of transcriptFiles(folders, full)) {
     const meta = await readCodexMetadata(file);
-    if (ownedBy(meta, session, cwds)) matches.push({ ...meta, file });
+    if (!meta?.forkParent && ownedBy(meta, session, cwds)) matches.push({ ...meta, file });
   }
   // Rewind segments share their thread's ID; two different threads are ambiguous.
   if (new Set(matches.map(match => match.id.toLowerCase())).size !== 1) return null;
@@ -101,9 +101,22 @@ export async function codexTranscript(nativeId, options) {
   return (await codexSegments(nativeId, options)).at(-1) || null;
 }
 
-// A rollout this chat's terminal started after `current`: a rewind segment of the
-// same thread, or another thread from /new. Only today's folders are listed, and
-// each new file's metadata is read once.
+// The CLI also shares its originator with independent create_thread tasks.
+// Only a submitted /new can authorize switching a bound terminal to another ID.
+export function trackCodexCommand(session, data, submit = false, now = Date.now()) {
+  const input = (session.commandPrefix ?? '') + data.replaceAll('\x1b[200~', '').replaceAll('\x1b[201~', '') + (submit ? '\r' : '');
+  const lines = input.split(/[\r\n]/);
+  const tail = lines.pop();
+  // Retain only a possible command prefix, never a draft or arbitrary input.
+  session.commandPrefix = '/new'.startsWith(tail) ? tail : '-';
+  if (lines.some(line => line.trim() === '/new')) session.newRequestedAt = now;
+}
+
+function requestedNew(session, meta, now) {
+  return session.newRequestedAt > 0 && now - session.newRequestedAt < 15000 &&
+    meta.created >= session.newRequestedAt && meta.created <= now && !meta.forkParent && !meta.historyBase;
+}
+
 const metadataCache = new Map();
 async function cachedMetadata(file) {
   // Several sidebar rows may discover the same new files concurrently.
@@ -114,6 +127,37 @@ async function cachedMetadata(file) {
   const meta = await pending;
   if (!meta && metadataCache.get(file) === pending) metadataCache.delete(file);
   return meta;
+}
+
+// Forks inherit the original terminal's originator. Require both the exact
+// parent and the owner's marker. A shared working directory isn't enough.
+export async function* codexForks(sessions, { now = Date.now(), home = codexHome(), full = false, since = Infinity } = {}) {
+  const parents = new Map(sessions.map(s => [s.nativeId, s]));
+  const owners = new Map(sessions.map(s => ['mrmak_chat_' + s.id, s]));
+  const folders = full ? [path.join(home, 'sessions')] : recentFolders(home, [now]);
+  for await (const file of transcriptFiles(folders, full)) {
+    const meta = await cachedMetadata(file);
+    const parent = parents.get(meta?.forkParent);
+    if (parent && ownedBy(meta, parent)) yield { parent, id: meta.id, file, fork: true };
+    const owner = owners.get(meta?.originator);
+    if (owner && !meta.forkParent && !meta.historyBase && meta.created >= since &&
+        !parents.has(meta.id) && ownedBy(meta, owner) && !requestedNew(owner, meta, now)) {
+      yield { parent: owner, id: meta.id, file, fork: false };
+    }
+  }
+}
+
+// Windows rejects even a one-byte read under Codex's exclusive byte-range
+// lock. A leftover empty file is readable. Never acquire or remove the lock.
+export async function codexWriterBusy(id, home = codexHome()) {
+  if (process.platform !== 'win32' || !uuid.test(id)) return false;
+  let handle;
+  try {
+    handle = await open(path.join(home, 'thread-writer-locks', id + '.lock'), 'r');
+    await handle.read(Buffer.alloc(1), 0, 1, 0);
+    return false;
+  } catch (error) { return error.code === 'EBUSY'; }
+  finally { await handle?.close(); }
 }
 
 // Child rollouts live alongside unrelated chats. Only a native spawn record
@@ -129,13 +173,18 @@ export async function* codexChildren(session, { now = Date.now(), home = codexHo
 }
 
 export async function newerCodexRollout(session, current, { now = Date.now(), home = codexHome() } = {}) {
+  const bound = session.nativeId || (await cachedMetadata(current))?.id;
+  if (!bound) return null;
   let newest = null;
+  const candidates = new Map();
   for await (const file of transcriptFiles(recentFolders(home, [now]), false)) {
     if (byName(file, newest?.file || current) <= 0) continue;
     const meta = await cachedMetadata(file);
-    if (ownedBy(meta, session)) newest = { ...meta, file };
+    if (!ownedBy(meta, session)) continue;
+    if (meta.id === bound) newest = { ...meta, file };
+    else if (requestedNew(session, meta, now)) candidates.set(meta.id, { ...meta, file });
   }
-  return newest;
+  return candidates.size === 1 ? candidates.values().next().value : newest;
 }
 
 // Folders where Codex ran recently, newest first. Bounded: only the latest day

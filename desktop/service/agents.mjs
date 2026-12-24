@@ -140,8 +140,14 @@ export function terminalCommand(agent, { bypass = false, resumeId, nativeId, eff
   return wrapCommand(command.file, [...(command.args || []), ...args]);
 }
 
-export function childEnvironment(repo) {
+export function childEnvironment(repo, { interactive = false } = {}) {
   const env = { ...process.env, ...macLocale(), TERM: 'xterm-256color', COLORTERM: 'truecolor' };
+  // A desktop launched by a Codex command inherits its noninteractive output
+  // flags. Do not pass those to real PTYs. Preserve standalone NO_COLOR choices.
+  if (interactive && env.CODEX_CI === '1' && process.env.TERM === 'dumb') {
+    if (env.NO_COLOR === '1') delete env.NO_COLOR;
+    delete env.CODEX_CI;
+  }
   // Forward only explicitly named MCP credentials. Voice and unrelated API keys
   // stay private to the service; CLI subscription authentication is unchanged.
   if (repo) {

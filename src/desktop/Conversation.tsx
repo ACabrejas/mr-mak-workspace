@@ -65,7 +65,7 @@ export default function Conversation({ session, connected, agentLabel, openTermi
   const [sending, setSending] = useState(false), [uploading, setUploading] = useState(false), [voiceBusy, setVoiceBusy] = useState(false), [status, setStatus] = useState('')
   const [dragging, setDragging] = useState(false)
   const { info: dictation } = useDictation()
-  const running = session.status === 'running', working = running && session.activity === 'working'
+  const running = session.status === 'running', observing = session.status === 'observing', working = (running || observing) && session.activity === 'working'
   const reload = useRef<() => Promise<void>>(async () => {})
   const speech = useReadAloud(session.id, speakDesktopText), stopReading = speech.stop
   const [voice, setVoice] = useState(savedReadingVoice)
@@ -204,7 +204,7 @@ export default function Conversation({ session, connected, agentLabel, openTermi
     } finally { setEditing(null); setRewinding(false); void reload.current() }
   }
 
-  const stale = working && now - changedAt >= 45000
+  const stale = !observing && working && now - changedAt >= 45000
   const unreadable = transcript && !transcript.supported && session.hasConversation
   return <div ref={area} className="desk-conversation">
     <div className="conversation-scroll" ref={scroller} onScroll={() => { const box = scroller.current; if (!box) return; const nearEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 120; follow.current = nearEnd; setShowJump(!nearEnd) }}>
@@ -244,7 +244,7 @@ export default function Conversation({ session, connected, agentLabel, openTermi
           <p>{unreadable ? 'Its history could not be read here. The terminal shows everything.' : `Messages appear here as ${agentLabel} writes them. If the CLI asks a startup question, such as trusting this folder or signing in, answer it in the terminal.`}</p>
           <button type="button" onClick={openTerminal}><Icon name="terminal" size={15} />Open terminal</button>
         </div>}
-        {!!transcript?.activity?.length && <details className="conversation-activity"><summary>Recent tool activity</summary>{transcript.activity.map(item => <div key={item.id}><Icon name={item.status === 'running' ? 'terminal' : item.status === 'failed' ? 'bell' : 'history'} size={13} /><span>{item.name}</span><small>{item.status === 'running' && !running ? 'interrupted' : item.status}{item.at && ` · ${time(item.at)}`}</small></div>)}</details>}
+        {!!transcript?.activity?.length && <details className="conversation-activity"><summary>Recent tool activity</summary>{transcript.activity.map(item => <div key={item.id}><Icon name={item.status === 'running' ? 'terminal' : item.status === 'failed' ? 'bell' : 'history'} size={13} /><span>{item.name}</span><small>{item.status === 'running' && !running && !observing ? 'interrupted' : item.status}{item.at && ` · ${time(item.at)}`}</small></div>)}</details>}
         {transcript?.prompt && <TerminalPrompt prompt={transcript.prompt} answering={answering} onAnswer={choice => void answer(transcript.prompt!, choice)} onOpenTerminal={openTerminal} />}
         {working && <p className="conversation-working"><i />{agentLabel} is working…</p>}
         {!transcript?.prompt && (session.activity === 'waiting' || stale || readError) && <div className="conversation-notice" role="status"><p>{readError || (session.activity === 'waiting' ? `${agentLabel} is waiting for you in the terminal.` : 'No new messages for a while. A permission prompt or question may be waiting in the terminal.')}</p><button type="button" onClick={openTerminal}><Icon name="terminal" size={14} />Open terminal</button></div>}
@@ -253,7 +253,7 @@ export default function Conversation({ session, connected, agentLabel, openTermi
     {showJump && <button type="button" className="conversation-jump" onClick={() => { follow.current = true; setShowJump(false); const box = scroller.current; if (box) box.scrollTop = box.scrollHeight }}><Icon name="down" size={15} />Latest</button>}
     {dragging && <div className="terminal-drop"><Icon name="attach" size={30} /><strong>Drop to attach</strong><span>Files, folders and images</span></div>}
     <BackgroundWork agents={transcript?.agents} commands={transcript?.commands} now={now} />
-    <form className="conversation-composer" onSubmit={event => { event.preventDefault(); void send() }}>
+    {observing ? <div className="conversation-composer">Another Codex session owns this thread. Messages update here automatically.</div> : <form className="conversation-composer" onSubmit={event => { event.preventDefault(); void send() }}>
       {!!suggestions.length && <ul className="conversation-commands" id="conversation-commands" role="listbox" aria-label="Commands">{suggestions.map((command, index) => <li key={`${command.trigger}${command.name}`} id={`conversation-command-${index}`} role="option" aria-selected={command === highlighted}
         onMouseDown={event => { event.preventDefault(); complete(command) }} onMouseEnter={() => setPicked(index)}>
         <strong>{command.trigger}{command.name}</strong><span>{command.description}</span>{command.terminal && <Icon name="terminal" size={12} />}<small>{command.source}</small>
@@ -281,6 +281,6 @@ export default function Conversation({ session, connected, agentLabel, openTermi
         {working && <button type="button" className="conversation-stop" onClick={stop} title="Interrupt the agent (Esc)"><Icon name="stop" size={14} />Stop</button>}
         <button type="submit" className="conversation-send" aria-label={sending ? 'Sending…' : 'Send'} title="Send" disabled={!connected || !running || sending || uploading || voiceBusy || (!draft.text.trim() && !draft.paths.length)}><Icon name="send" size={16} /></button>
       </div>
-    </form>
+    </form>}
   </div>
 }

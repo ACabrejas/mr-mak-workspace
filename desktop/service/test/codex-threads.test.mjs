@@ -4,7 +4,7 @@ import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import { randomUUID } from 'node:crypto';
-import { codexSegments, codexTranscript, findCodexChat, newerCodexRollout } from '../codex-history.mjs';
+import { codexSegments, codexTranscript, findCodexChat, newerCodexRollout, trackCodexCommand } from '../codex-history.mjs';
 import { ConversationTranscripts, transcriptText } from '../mobile-transcript.mjs';
 
 const cwd = path.resolve('test-project');
@@ -56,7 +56,12 @@ test('A Codex terminal follows its newest rollout: a rewind segment or a thread 
   await writeFile(path.join(folder, `rollout-2026-10-16T10-03-00-${randomUUID()}.jsonl`), meta(randomUUID(), { originator: 'mrmak_chat_other' }));
   assert.equal(await newerCodexRollout(chat, fork, { home, now }), null);
   const started = path.join(folder, `rollout-2026-10-16T10-04-00-${next}.jsonl`);
-  await writeFile(started, meta(next));
-  const found = await newerCodexRollout(chat, fork, { home, now });
+  const terminal = { ...chat };
+  for (const key of '/new\r') trackCodexCommand(terminal, key, false, now);
+  const submitted = terminal.newRequestedAt;
+  await writeFile(started, meta(next, { timestamp: new Date(submitted).toISOString() }));
+  assert.equal(await newerCodexRollout(chat, fork, { home, now }), null);
+  assert.equal(await newerCodexRollout(terminal, fork, { home, now: submitted + 16000 }), null);
+  const found = await newerCodexRollout(terminal, fork, { home, now });
   assert.deepEqual([found.id, found.file], [next, started]);
 });

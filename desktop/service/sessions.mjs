@@ -8,7 +8,8 @@ import { TerminalSnapshotAddon } from './terminal-snapshot.mjs';
 import { terminalCommand, childEnvironment, nativeConversationId, codexSupportsNoDaemon } from './agents.mjs';
 import { expandHome, readJson, readJsonFile, saveJson, sleep } from './util.mjs';
 import { claudeTranscript, codexTranscript, tailNativeFile } from './native-events.mjs';
-import { findCodexChat, newerCodexRollout } from './codex-history.mjs';
+import { CodexObservers, repairForkBinding } from './codex-observers.mjs';
+import { findCodexChat, newerCodexRollout, trackCodexCommand } from './codex-history.mjs';
 import { englishTitle, groupLabel, restoredTitle } from './titles.mjs';
 import { defaultWorkerEffort, workerEfforts } from './effort.mjs';
 import { projectKey } from './recent-projects.mjs';
@@ -61,6 +62,7 @@ export class Sessions extends EventEmitter {
     this.saveChain = Promise.resolve();
     this.dirty = false;
     this.closed = false;
+    this.observers = new CodexObservers(this);
   }
 
   async init() {
@@ -70,6 +72,14 @@ export class Sessions extends EventEmitter {
       const item = this.make({ ...metadata, name: restoredTitle(metadata.name, index), open: metadata.open ?? metadata.agent !== 'kimi', pinned: !!metadata.pinned, updatedAt: metadata.updatedAt || metadata.lastInputAt || metadata.createdAt, hasConversation: metadata.hasConversation ?? (metadata.agent === 'codex' && !!metadata.nativeId), status: 'stopped', activity: 'idle', attention: !!metadata.unread });
       this.items.set(item.id, item);
       if (item.open) await this.hydrate(item);
+    }
+    if (process.platform === 'win32') {
+      for (const item of this.items.values()) {
+        if (item.agent === 'codex' && item.open && item.nativeId && await repairForkBinding(item, this.items)) this.dirty = true;
+      }
+      await this.observers.refresh(true);
+      this.observerTimer = setInterval(() => this.observers.refresh().catch(error => this.emit('service-error', error)), 2000);
+      this.observerTimer.unref();
     }
     this.timer = setInterval(() => { if (this.dirty) this.persist().catch(error => this.emit('service-error', error)); }, 3000);
     this.timer.unref();
@@ -105,7 +115,7 @@ export class Sessions extends EventEmitter {
     // Open windows immediately; restore their terminals in the background.
     for (const session of this.items.values()) {
       if (this.closed) return;
-      if (!session.open) continue;
+      if (!session.open || session.status === 'observing' || session.observed) continue;
       try { await this.resume(session.id); }
       catch (error) { session.restoreError = error.message; session.status = 'stopped'; this.changed(session); }
     }
@@ -140,8 +150,13 @@ export class Sessions extends EventEmitter {
       open: true, pinned: false, updatedAt: now, preview: '', hasConversation: !!options.resumeId || !!options.initialPrompt, restoreError: null,
       attention: false, cols: Math.min(500, Math.max(20, options.cols || 90)), rows: Math.min(200, Math.max(5, options.rows || 32)),
     });
+    if (agent === 'codex' && options.resumeId) {
+      const existing = [...this.items.values()].find(s => s.agent === agent && s.nativeId === options.resumeId);
+      if (existing) return this.resume(existing.id);
+    }
     this.items.set(session.id, session);
     await this.hydrate(session);
+    if (agent === 'codex' && options.resumeId && await this.observers.observe(session)) return publicSession(session);
     // A first message and its readable folder apply to this launch only, never to a resume.
     const first = { initialPrompt: options.initialPrompt, readDir: options.readDir };
     try { await this.launch(session, options.resumeId, await this.nativeBoundary(session, options.resumeId), first); }
@@ -179,7 +194,7 @@ export class Sessions extends EventEmitter {
 
   async launch(session, resumeId, nativeWatch, first = {}) {
     session.contextUsage = unknownContext(session.agent);
-    let env = childEnvironment(this.repo);
+    let env = childEnvironment(this.repo, { interactive: true });
     let opencodeMajor;
     if (session.agent === 'opencode') {
       opencodeMajor = await opencodeVersion(env);
@@ -208,11 +223,14 @@ export class Sessions extends EventEmitter {
     // Inactive tabs still have a terminal: answer device queries without needing
     // a visible renderer. The UI suppresses its duplicate protocol replies.
     session.deviceReplies = session.terminal.onData(data => { if (session.process) session.process.write(data); });
+    session.observed = false;
     session.status = 'running';
     session.activity = 'idle';
     session.restoreError = null;
     session.exitCode = null;
     session.startedAt = Date.now();
+    session.newRequestedAt = 0;
+    session.commandPrefix = '';
     proc.onData(data => {
       session.lastOutputAt = new Date().toISOString();
       session.terminal.write(data);
@@ -311,6 +329,7 @@ export class Sessions extends EventEmitter {
       try {
         const next = await newerCodexRollout(session, file);
         if (!next || session.stopNativeWatch !== stop || [...this.items.values()].some(item => item !== session && item.nativeId === next.id)) return;
+        if (session.nativeId !== next.id) session.newRequestedAt = 0;
         session.nativeId = next.id; session.hasConversation = true;
         this.changed(session);
         this.watchNative(session, next.file);
@@ -435,6 +454,7 @@ export class Sessions extends EventEmitter {
     if (coordinator && session.agent === 'shell') throw new Error('Mr. Mak can send messages to agent chats; type shell commands directly in the local shell.');
     if (typeof data !== 'string' || data.length > 64000) throw new Error('Message is too large');
     if (coordinator && Date.now() - Date.parse(session.lastInputAt || 0) < 2500) throw new Error('You are typing in this chat. Wait a moment before sending through Mr. Mak.');
+    if (session.agent === 'codex' && !terminalReport(data)) trackCodexCommand(session, data, submit);
     // Enter can submit /compact, /clear, /new or /resume in a native CLI. Drop
     // the previous snapshot until fresh telemetry arrives; do not parse the TUI
     // input editor or assume that submitted text was accepted as a command.
@@ -724,6 +744,13 @@ export class Sessions extends EventEmitter {
       throw new Error('The native conversation could not be located. Your last screen is retained; use New chat → Resume to connect its CLI ID.');
     }
     if (resumeId) session.nativeId = resumeId;
+    if (session.agent === 'codex' && resumeId) {
+      session.open = true;
+      if (await this.observers.observe(session)) {
+        this.changed(session);
+        return publicSession(session);
+      }
+    }
     // Capture the boundary before launching the resumed CLI. Even an immediate
     // submitted task must be observed, while historic answers stay acknowledged.
     const nativeWatch = await this.nativeBoundary(session, resumeId);
@@ -741,6 +768,7 @@ export class Sessions extends EventEmitter {
     const session = this.get(id);
     // Capture an ID even if the user closes before background discovery runs.
     await this.recoverNative(session);
+    if (session.status === 'observing') { session.status = 'stopped'; session.activity = 'idle'; }
     session.open = false; session.updatedAt = new Date().toISOString();
     if (session.process && !session.stopping) {
       const proc = session.process;
@@ -778,7 +806,7 @@ export class Sessions extends EventEmitter {
   async persist() {
     this.saveChain = this.saveChain.catch(() => {}).then(async () => {
       this.dirty = false;
-      const list = this.list().map(item => ({ ...item, projectGroup: this.items.get(item.id).projectGroup || undefined }));
+      const list = this.list().map(item => ({ ...item, observed: this.items.get(item.id).observed || undefined, projectGroup: this.items.get(item.id).projectGroup || undefined }));
       await saveJson(path.join(this.stateDir, 'sessions.json'), list);
       // A second durable copy, written after the main file, for recovery.
       const text = JSON.stringify(list);
@@ -804,7 +832,7 @@ export class Sessions extends EventEmitter {
     return this.saveChain;
   }
   async close() {
-    this.closed = true; clearInterval(this.timer);
+    this.closed = true; clearInterval(this.timer); clearInterval(this.observerTimer);
     // Preserve the open-tab flags on app quit while giving OpenCode time to
     // close the database used by the next launch.
     await Promise.all([...this.items.values()].filter(s => ['opencode', 'antigravity', 'claude'].includes(s.agent) && s.process).map(session => new Promise(resolve => {

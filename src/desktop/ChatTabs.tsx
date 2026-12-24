@@ -126,7 +126,7 @@ export default function ChatTabs({ items, selectedId, agents, groups, collapsed,
       className="chat-tab-select" aria-label={`${item.name} · ${chatActivityLabel(item)}`} title={`${agents.find(a => a.id === item.agent)?.label} · ${item.name}${item.group ? ` · ${item.group}` : ''}\n${chatActivityLabel(item)}\nDrag to reorder ${item.pinned ? 'pinned' : 'unpinned'} tabs · right-click for options\n${item.cwd}`}>
       <span style={{ color: agents.find(a => a.id === item.agent)?.color }}><SessionLogo session={item} /></span><span className="chat-tab-name">{item.name}</span>{item.pinned && <span className="tab-pinned" title="Pinned in History"><Icon name="pin" size={11} /></span>}
     </button>}
-    {editing?.id !== item.id && item.status === 'running' && (item.agent === 'codex' || item.agent === 'claude') &&
+    {editing?.id !== item.id && (item.status === 'running' || item.status === 'observing') && (item.agent === 'codex' || item.agent === 'claude') &&
       <AgentCount session={item} workers={workers[item.id] || []} />}
     <button className="chat-tab-close" onClick={() => close(item.id)} aria-label={`Close ${item.name}`} title="Close tab · keep in History"><Icon name="close" size={12} /></button>
   </div>

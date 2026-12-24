@@ -1,6 +1,7 @@
 import type { ChatSession } from './types'
 
 export function chatActivityLabel(session: ChatSession) {
+  if (session.status === 'observing') return session.activity === 'working' ? 'Working · read only' : 'Connected · read only'
   const working = session.status === 'running' && session.activity === 'working'
   if (session.unread) return working ? 'Working · unread result' : 'Finished · unread result'
   if (working) return 'Working'

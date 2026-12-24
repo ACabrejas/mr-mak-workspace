@@ -303,7 +303,7 @@ export function subagentStep(records) {
 // A fork can start with copies of the parent's turns. The most recent native
 // turn boundary is authoritative. Read backwards in small blocks so long tool
 // output cannot hide that boundary. On append, reuse the prior turn state.
-async function codexChildState(file, size, prior) {
+export async function codexChildState(file, size, prior) {
   let step, suffix = '', offset = size;
   const floor = prior && prior.size < size ? prior.size : 0;
   for (let end = size; end > floor;) {
@@ -369,7 +369,7 @@ export class ConversationTranscripts {
   }
 
   async workingAgents(session) {
-    if (!session.process || !session.nativeId) return [];
+    if ((!session.process && session.status !== 'observing') || !session.nativeId) return [];
     if (session.agent === 'claude') return (await this.read(session)).agents || [];
     if (session.agent !== 'codex') return [];
     const agents = new Map();

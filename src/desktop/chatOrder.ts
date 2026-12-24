@@ -68,7 +68,7 @@ export interface TabGroup {
 export function groupedChats(sessions: ChatSession[], colors?: Record<string, string>): TabGroup[] {
   const result: TabGroup[] = []
   for (const item of orderedChats(sessions)) {
-    const working = item.status === 'running' && item.activity === 'working'
+    const working = (item.status === 'running' || item.status === 'observing') && item.activity === 'working'
     const last = result[result.length - 1]
     if (item.group && last && last.name === item.group && last.pinned === item.pinned) {
       last.items.push(item)

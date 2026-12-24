@@ -336,7 +336,7 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
           throw Object.assign(new Error('Not allowed'), { status: 405 });
         }
         if (method === 'GET' && url.pathname === '/api/working-agents') {
-          const chats = [...sessions.items.values()].filter(item => item.open && item.process && ['codex', 'claude'].includes(item.agent));
+          const chats = [...sessions.items.values()].filter(item => item.open && (item.process || item.status === 'observing') && ['codex', 'claude'].includes(item.agent));
           const entries = await Promise.all(chats.map(async item => [
             item.id, [...await transcripts.workingAgents(item).catch(() => []), ...gemini.agents(item.id)],
           ]));

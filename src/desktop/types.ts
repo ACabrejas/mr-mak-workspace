@@ -9,7 +9,7 @@ export interface ChatSession {
   effort?: Effort | 'low'
   /** The model chosen in the chat footer; the CLI's default when absent. */
   model?: string
-  status: 'starting' | 'running' | 'stopped' | 'exited'; createdAt: string
+  status: 'starting' | 'running' | 'stopped' | 'exited' | 'observing'; createdAt: string
   lastOutputAt: string | null; lastInputAt: string | null; nativeId: string | null
   attention: boolean; cols: number; rows: number; exitCode?: number | null
   activity: 'idle' | 'working' | 'waiting'; unread: boolean; completionVersion: number
