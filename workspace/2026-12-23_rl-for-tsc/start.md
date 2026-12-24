@@ -17,4 +17,4 @@ The desktop wiki is an interactive companion to the software manual. In the deve
 
 ## Prepare another run
 
-Use **Resources** and the Data lab calculator before running **Workers**. **Cloud training** describes optional CPU execution in Colab. **Integrations** covers UXsim and Vissim. Use **Future experiments** to distinguish proposals from completed work. **Release & backlog**, **Decisions** and **Changes** record verification and open issues.
+Use **Resources** and the Data lab calculator before running **Workers**. **Cloud training** describes optional CPU execution in Colab. **Integrations** covers UXsim and Vissim. Use **Future work** for research proposals and the possible graphical interface. **Release & backlog**, **Decisions** and **Changes** record verification and open issues.
