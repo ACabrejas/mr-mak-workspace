@@ -13,7 +13,8 @@ assert.equal(samples.length, 4, 'The template must retain exactly four sample ca
 assert.deepEqual(samples.filter(e => e.pinned).map(e => e.title), ['My Dream Game']);
 assert.ok(samples.every(e => e.status === 'active'));
 assert.deepEqual(samples.map(e => e.category).sort(), ['dev', 'image-gen', 'project', 'research']);
-const images = new Set(), videos = new Set(), arachneImages = new Set();
+const images = new Set(), videos = new Set();
+const arachneImages = new Set(), arachneVideos = new Set();
 for (const entity of entities) {
   if (entity.defaultStep !== undefined) assert.ok(Number.isInteger(entity.defaultStep) && entity.defaultStep >= 0 && entity.defaultStep < entity.steps.length);
   for (const step of entity.steps) {
@@ -41,7 +42,10 @@ for (const entity of entities) {
       assert.ok((await stat(target)).isFile(), `${file}: missing ${match[1]}`);
       if (/\.(webp|png)$/.test(target)) images.add(target);
       if (entity.id === 'arachne-character' && /\.webp$/.test(target)) arachneImages.add(target);
-      if (/\.mp4$/.test(target)) videos.add(target);
+      if (/\.mp4$/.test(target)) {
+        videos.add(target);
+        if (entity.id === 'arachne-character') arachneVideos.add(target);
+      }
     }
     if (entity.id === 'arachne-character') {
       assert.doesNotMatch(content, /lychee|leech|youtube|Discord|\bpoll\b|publication/i);
@@ -50,7 +54,7 @@ for (const entity of entities) {
   }
 }
 assert.equal(arachneImages.size, 158, 'All Arachne images must be reachable from the tabs.');
-assert.equal(videos.size, 8, 'Keep all eight motion studies.');
+assert.equal(arachneVideos.size, 8, 'Keep all eight Arachne motion studies.');
 const skillNames = (await readdir(path.join(root, '.agents/skills'), { withFileTypes: true })).filter(e => e.isDirectory()).map(e => e.name);
 assert.equal(skillNames.length, 20);
 for (const name of ['game-vfx-workflow', 'game-ui-workflow', 'game-animation-integration', 'game-level-design', 'game-audio-workflow', 'gameplay-visual-review']) {
@@ -72,4 +76,4 @@ assert.match(await read('desktop/service/sessions.mjs'), /pinned = false, bypass
 const readme = await read('README.md');
 assert.match(readme, /Mr\. Mak is small\.\s+<img src="docs\/assets\/mr-mak\.png"[^>]+>\s*$/);
 await stat(path.join(root, 'docs/assets/mr-mak.png'));
-console.log(`Template passed: four cards, one pin, ${images.size} images, ${videos.size} videos, ${skillNames.length} shared skills, empty connections and account placeholders.`);
+console.log(`Template passed: ${samples.length} sample cards, one sample pin, ${images.size} images, ${videos.size} videos, ${skillNames.length} shared skills, empty connections and account placeholders.`);
