@@ -1,4 +1,5 @@
-// Explicit integration check against the user's signed-in Codex subscription.
+// Explicit integration check against the user's signed-in Codex subscription, or with --claude
+// against their Claude Code sign-in. It runs one small coordinator request on that subscription.
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -7,6 +8,10 @@ import { createService } from './server.mjs';
 if (!process.argv.includes('--use-subscription')) throw new Error('Pass --use-subscription to run a small coordinator turn.');
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const service = await createService({ repo, uiDir: path.join(repo, 'dist'), stateDir: path.join(repo, '.cache', `coordinator-smoke-${Date.now()}`) });
+if (process.argv.includes('--claude')) {
+  const chosen = await fetch(service.origin + '/api/coordinator/provider', { method: 'POST', headers: { Authorization: `Bearer ${service.token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ provider: 'claude' }) });
+  assert.equal(chosen.status, 200, 'Claude Code must be installed and signed in');
+}
 const calls = [];
 const execute = service.coordinator.execute;
 service.coordinator.execute = async (name, args, id) => { calls.push(name); return execute(name, args, id); };
@@ -20,5 +25,6 @@ try {
   assert.equal(service.sessions.get(record.id).pinned, true);
   assert.equal(service.sessions.get(record.id).open, false);
   for (const name of ['search_history', 'pin_chat', 'list_skills', 'read_context', 'get_app_settings']) assert.ok(calls.includes(name), `Missing ${name}`);
-  console.log(JSON.stringify({ model: service.coordinator.model, completed: true, tools: calls, result: result.result }));
+  const status = service.coordinator.status();
+  console.log(JSON.stringify({ provider: status.provider.label, model: service.coordinator.model, runningModel: status.running?.model || null, completed: true, tools: calls, result: result.result }));
 } finally { await service.close(); }

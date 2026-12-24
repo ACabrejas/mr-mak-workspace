@@ -1,9 +1,11 @@
 // Hash routing: #/<entityId>/<stepIndex>. Step -1 uses the card's default.
+// #/<entityId>/tasks is a card's Tasks tab; #/tasks alone is the task board.
 // Plain <a href> hash links do the navigation; App listens to hashchange.
 
 export interface Route {
   id: string | null
   step: number
+  view?: 'tasks'
 }
 
 export function parseHash(): Route {
@@ -14,6 +16,7 @@ export function parseHash(): Route {
   return {
     id: decodeURIComponent(id),
     step: Number.isInteger(step) && step >= 0 ? step : -1,
+    ...(stepRaw === 'tasks' ? { view: 'tasks' as const } : {}),
   }
 }
 
@@ -21,6 +24,8 @@ export function entityHash(id: string, step = -1): string {
   const base = `#/${encodeURIComponent(id)}`
   return step >= 0 ? `${base}/${step}` : base
 }
+
+export const tasksHash = (id: string) => `#/${encodeURIComponent(id)}/tasks`
 
 export function resolveStep(count: number, requested: number, preferred?: number): number {
   const valid = (value: number | undefined): value is number =>

@@ -87,15 +87,20 @@ they do not vanish into the time-based archive. Archive them when you no longer
 need them. Archive changes metadata; it does not delete their media files.
 
 Use Files to inspect `projects`, `inbox`, `knowledge`, `processes` and the skill
-folders. A Markdown file opens in Preview; switch to Edit and Save to change it.
+folders. A Markdown file opens in Preview: click any paragraph, heading, list
+item or table cell to edit it in place (Enter saves, Esc cancels), or switch to
+Edit for the Markdown source and Save to change it.
 The Help button opens a quick guide without creating a new chat.
 
 ## Optional voice
 
 Copy `.env.example` to `.env` and add your own `OPENAI_API_KEY` to enable the
 OpenAI Live connection. Never commit that file. Sign in to Codex for the
-coordinator. Its model follows your account configuration; an optional
-`MRMAK_COORDINATOR_MODEL` overrides it. Model access depends on your account.
+coordinator. Its model follows your Codex configuration until you choose one
+in Mr. Mak's panel, from the models Codex lists for your sign-in; an optional
+`MRMAK_COORDINATOR_MODEL` sets the first choice. Model access depends on your
+account. Claude Code can run the coordinator instead: choose it in the same
+panel. It then uses your Claude sign-in and the models Claude Code lists.
 
 Voice requests can focus a chat, inspect a report, update a card or hand a larger
 task to a worker. Direct actions stay quick; a visible worker handles deliverables.

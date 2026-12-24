@@ -2208,6 +2208,7 @@ dependencies = [
 name = "mrmak-workspace"
 version = "0.6.6"
 dependencies = [
+ "base64 0.22.1",
  "drag",
  "libc",
  "rfd",
@@ -2219,7 +2220,9 @@ dependencies = [
  "tauri-plugin-single-instance",
  "tauri-plugin-window-state",
  "trash",
+ "webview2-com",
  "windows 0.61.3",
+ "windows-core 0.62.2",
  "windows-sys 0.60.2",
 ]
 

@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import type { WorkspaceEntity } from './types'
 import { useWorkspace, archiveCutoff } from './lib/workspace'
-import { parseHash, entityHash, resolveStep, type Route } from './lib/route'
+import { parseHash, entityHash, resolveStep, tasksHash, type Route } from './lib/route'
 import MakLogo from './components/MakLogo'
 import Sidebar from './components/Sidebar'
 import Topbar from './components/Topbar'
@@ -9,10 +9,12 @@ import HomeGrid from './components/HomeGrid'
 import EntityControls from './components/EntityControls'
 import ReportBoundary from './components/ReportBoundary'
 import { contentUrl, isDesktop } from './desktop/client'
+import { useTasks } from './desktop/taskStore'
 
 const Compare3D = lazy(() => import('./components/Compare3D'))
 const ReportViewer = lazy(() => import('./components/ReportViewer'))
 const EditableCard = lazy(() => import('./components/EditableCard'))
+const TaskBoard = lazy(() => import('./desktop/TaskBoard'))
 
 // Freshly-touched work always burns at the top: sort by `updated` (falls back
 // to `created`), regardless of status — a report Mak just edited must not sink
@@ -27,6 +29,8 @@ export default function App() {
   const [route, setRoute] = useState<Route>(parseHash)
   const [query, setQuery] = useState('')
   const [showArchived, setShowArchived] = useState(false)
+  // Counts Refresh presses; the open page reloads on each (see the content below).
+  const [refreshes, setRefreshes] = useState(0)
   const [collapsed, setCollapsed] = useState(
     () => isDesktop || localStorage.getItem('mak.sidebarCollapsed') === '1',
   )
@@ -38,12 +42,21 @@ export default function App() {
 
   const entities = workspace?.entities ?? []
   const entity = entities.find(e => e.id === route.id) ?? null
+  const { data: taskData } = useTasks()
+  // The board has its own address; a card that happens to be called `tasks` wins.
+  const board = isDesktop && route.id === 'tasks' && !entity && !!workspace
+  // A project card gets a Tasks tab when it has tasks or declares how tasks reach it.
+  const cardTasks = entity && taskData ? taskData.tasks.filter(task => task.project === entity.id) : []
+  const hasTasksTab = isDesktop && !!entity && (cardTasks.length > 0 || !!entity.area || !!entity.matchHints?.length)
+  const tasksView = hasTasksTab && route.view === 'tasks'
 
   const stepIndex = entity
     ? resolveStep(entity.steps.length, route.step, entity.defaultStep)
     : -1
-  const step = entity?.steps[stepIndex]
+  const step = tasksView ? undefined : entity?.steps[stepIndex]
   const reportUrl = entity && step ? contentUrl(`/workspace/${entity.folder}/${step.path}`) : null
+  // An HTML page reloads inside its frame and keeps its place; any other view is opened again.
+  const reloadsInPlace = !!step && /\.html?$/i.test(step.path)
 
   // Hash → state: entity links navigate natively; this also covers back/forward.
   useEffect(() => {
@@ -72,18 +85,26 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    document.title = entity ? `Mr. Mak — ${entity.title}` : 'Mr. Mak — Workspace'
-  }, [entity])
+    document.title = entity ? `Mr. Mak — ${entity.title}` : board ? 'Mr. Mak — Tasks' : 'Mr. Mak — Workspace'
+  }, [entity, board])
 
   const goHome = useCallback(() => {
     history.pushState(null, '', window.location.pathname + window.location.search)
     setRoute({ id: null, step: -1 })
   }, [])
 
+  // A tab is a place to come back to, so Back and Forward step through tabs as well as cards.
   const selectStep = useCallback((id: string, index: number) => {
-    history.replaceState(null, '', entityHash(id, index))
+    history.pushState(null, '', entityHash(id, index))
     setRoute({ id, step: index })
   }, [])
+  const selectTasks = useCallback((id: string) => {
+    history.pushState(null, '', tasksHash(id))
+    setRoute({ id, step: -1, view: 'tasks' })
+  }, [])
+
+  // Refresh reads the registry again and shows the open page as it is on disk now.
+  const refresh = useCallback(() => { void reload(); setRefreshes(count => count + 1) }, [reload])
 
   if (!workspace) {
     return (
@@ -156,26 +177,31 @@ export default function App() {
       <main className="main">
         <Topbar
           entity={entity}
-          stepIndex={stepIndex}
+          stepIndex={tasksView ? -1 : stepIndex}
           onStep={selectStep}
           onHome={goHome}
+          onRefresh={refresh}
+          page={board ? 'Tasks' : undefined}
+          tasksTab={hasTasksTab ? { count: cardTasks.filter(task => task.status === 'todo' || task.status === 'doing').length, active: tasksView, onSelect: selectTasks } : undefined}
           // A compare3d step's "report" is a JSON manifest — opening it raw in a
           // tab helps nobody, so the external link is hidden for those.
           reportUrl={step?.viewer === 'compare3d' || step?.viewer === 'card' ? null : reportUrl}
         />
 
         <div className="content">
-          <ReportBoundary key={reportUrl || 'home'} onHome={goHome}>
-          {entity && reportUrl && step?.viewer === 'card' ? (
-            <Suspense fallback={<div className="report-loading">Opening card…</div>}><EditableCard key={`${entity.id}:${stepIndex}`} url={reportUrl} entityId={entity.id} step={stepIndex} /></Suspense>
+          <ReportBoundary key={tasksView ? `tasks:${entity!.id}` : board ? 'tasks' : reportUrl || 'home'} onHome={goHome}>
+          {tasksView || board ? (
+            <Suspense fallback={<div className="report-loading">Opening tasks…</div>}><TaskBoard project={tasksView ? entity!.id : undefined} /></Suspense>
+          ) : entity && reportUrl && step?.viewer === 'card' ? (
+            <Suspense fallback={<div className="report-loading">Opening card…</div>}><EditableCard key={`${entity.id}:${stepIndex}:${refreshes}`} url={reportUrl} entityId={entity.id} step={stepIndex} /></Suspense>
           ) : entity && reportUrl && step?.viewer === 'compare3d' ? (
             <Suspense fallback={<div className="boot"><MakLogo size={56} animated={false} /></div>}><Compare3D
-              key={reportUrl}
+              key={`${reportUrl}|${refreshes}`}
               manifestUrl={reportUrl}
               baseUrl={reportUrl.slice(0, reportUrl.lastIndexOf('/'))}
             /></Suspense>
           ) : entity && reportUrl ? (
-            <Suspense fallback={<div className="boot"><MakLogo size={56} animated={false} /></div>}><ReportViewer key={reportUrl} url={reportUrl} title={step?.name ?? entity.title} relativePath={`workspace/${entity.folder}/${step?.path}`} /></Suspense>
+            <Suspense fallback={<div className="boot"><MakLogo size={56} animated={false} /></div>}><ReportViewer key={reloadsInPlace ? reportUrl : `${reportUrl}|${refreshes}`} url={reportUrl} title={step?.name ?? entity.title} relativePath={`workspace/${entity.folder}/${step?.path}`} card={entity.id} step={stepIndex} reloads={refreshes} /></Suspense>
           ) : (
             <HomeGrid
               entities={entities}

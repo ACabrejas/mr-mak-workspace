@@ -3,6 +3,7 @@
 use std::{fs, io::{BufRead, BufReader, Write}, path::PathBuf, process::{Child, Command, Stdio}, sync::Mutex};
 use tauri::{Manager, WebviewUrl, WebviewWindowBuilder, menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem}, tray::{TrayIconBuilder, TrayIconEvent, MouseButton, MouseButtonState}};
 use tauri_plugin_window_state::StateFlags;
+mod capture;
 mod external_links;
 #[cfg(windows)]
 use std::os::windows::process::CommandExt;
@@ -447,6 +448,25 @@ fn main() {
                                     "pin" => { let _ = window.set_always_on_top(event["value"].as_bool().unwrap_or(false)); },
                                     _ => {}
                                 }
+                            }
+                        },
+                        "capture" => {
+                            let request_id = event["requestId"].as_str().unwrap_or("").to_owned();
+                            let path = event["path"].as_str().unwrap_or("").to_owned();
+                            let label = event["window"].as_str().unwrap_or("workspace").to_owned();
+                            let handle = app_handle.clone();
+                            let reply = move |result: Result<(u32, u32), String>| {
+                                let answer = match result {
+                                    Ok((width, height)) => serde_json::json!({ "type": "capture-result", "requestId": request_id, "ok": true, "width": width, "height": height }),
+                                    Err(error) => serde_json::json!({ "type": "capture-result", "requestId": request_id, "ok": false, "error": error }),
+                                };
+                                if let Some(child) = handle.state::<Service>().0.lock().unwrap().as_mut() {
+                                    if let Some(stdin) = child.stdin.as_mut() { let _ = writeln!(stdin, "{answer}"); }
+                                }
+                            };
+                            match app_handle.get_webview_window(&label) {
+                                Some(window) => capture::region(&window, &event["clip"], path, Box::new(reply)),
+                                None => reply(Err(format!("No {label} window is open."))),
                             }
                         },
                         "recycle-file" => {

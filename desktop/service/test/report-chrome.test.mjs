@@ -12,7 +12,7 @@ async function rendered(chunks) {
   for await(const chunk of Readable.from(chunks).pipe(reportChromeStream()))result.push(chunk);
   return Buffer.concat(result).toString('utf8');
 }
-const original = output => output.replace(/<meta name="color-scheme" content="dark"><style data-mrmak-chrome>[\s\S]*?<\/style><script data-mrmak-links>[\s\S]*?<\/script>/,'');
+const original = output => output.replace(/<meta name="color-scheme" content="dark"><style data-mrmak-chrome>[\s\S]*?<\/style><script data-mrmak-links>[\s\S]*?<\/script><script data-mrmak-annotate>[\s\S]*?<\/script><script data-mrmak-edit>[\s\S]*?<\/script>/,'');
 test('report chrome precedes document styles and preserves Unicode and original content across chunks', async()=>{
   const source='\uFEFF<!doctype html><html lang="en"><head><meta charset="utf-8"><style>body{background:#ddd}</style></head><body>Пример 🐽<pre>const head = "&lt;head&gt;";</pre></body></html>';
   const bytes=Buffer.from(source);
@@ -59,4 +59,26 @@ test('mobile state bridge preserves report bytes and is absent from desktop defa
   const desktop = [];
   for await (const chunk of Readable.from([Buffer.from(source)]).pipe(reportChromeStream())) desktop.push(chunk);
   assert.doesNotMatch(Buffer.concat(desktop).toString(), /mrmak:report-state/);
+});
+
+test('the annotation layer rides only in the desktop prelude, trusts only the app and cannot end its script early', async () => {
+  const source = '<!doctype html><html><head></head><body>x</body></html>';
+  const read = async options => { const out = []; for await (const chunk of Readable.from([Buffer.from(source)]).pipe(reportChromeStream(options))) out.push(chunk); return Buffer.concat(out).toString(); };
+  const layer = /<script data-mrmak-annotate>([\s\S]*?)<\/script>/.exec(await read({ parentOrigin: 'http://127.0.0.1:1' }));
+  assert.ok(layer);
+  assert.doesNotMatch(layer[1], /<\//);
+  assert.match(layer[1], /event\.source !== parent \|\| event\.origin !== trusted/);
+  assert.match(layer[1], /\("http:\/\/127\.0\.0\.1:1"\)/);
+  assert.doesNotMatch(await read({ mobileState: true, parentOrigin: 'https://phone.example' }), /data-mrmak-annotate/);
+});
+
+test('the editing layer rides only in the desktop prelude, trusts only the app and cannot end its script early', async () => {
+  const source = '<!doctype html><html><head></head><body>x</body></html>';
+  const read = async options => { const out = []; for await (const chunk of Readable.from([Buffer.from(source)]).pipe(reportChromeStream(options))) out.push(chunk); return Buffer.concat(out).toString(); };
+  const layer = /<script data-mrmak-edit>([\s\S]*?)<\/script>/.exec(await read({ parentOrigin: 'http://127.0.0.1:1' }));
+  assert.ok(layer);
+  assert.doesNotMatch(layer[1], /<\/|<!--/);
+  assert.match(layer[1], /event\.source !== parent \|\| event\.origin !== trusted/);
+  assert.match(layer[1], /\("http:\/\/127\.0\.0\.1:1", function tokenize/);
+  assert.doesNotMatch(await read({ mobileState: true, parentOrigin: 'https://phone.example' }), /data-mrmak-edit/);
 });

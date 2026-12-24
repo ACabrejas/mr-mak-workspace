@@ -1,6 +1,6 @@
 # Project skills
 
-Twenty skills live in this project. `.agents/skills` is the maintained source
+Twenty-two skills live in this project. `.agents/skills` is the maintained source
 for Codex; `.claude/skills` contains complete, identical copies for Claude Code,
 including scripts and references. Both Skills sections open the full instructions.
 These are local project files, not global installations.
@@ -36,6 +36,8 @@ maintained source. `npm run test:template` checks that the two copies agree.
 | [video-watch](../.agents/skills/video-watch/SKILL.md) | Inspect a local or publicly accessible video through sampled scene frames, timestamps and a visual report, especially for motion and 3D reference analysis. |
 | [voice-dictation-setup](../.agents/skills/voice-dictation-setup/SKILL.md) | Help configure optional local Whisper dictation into terminals and other apps, with language, hotkey and CPU or GPU checks. |
 | [workspace-authoring](../.agents/skills/workspace-authoring/SKILL.md) | Create or maintain Workspace cards, report tabs and Markdown deliverables with consistent styling, working media previews and clear project organization. |
+| [workspace-routines](../.agents/skills/workspace-routines/SKILL.md) | Write or revise a scheduled Workspace routine (routines/<id>.md) that Mr. Mak runs as a chat at its time, with its schedule, agent, working folder and self-contained instructions. |
+| [workspace-tasks](../.agents/skills/workspace-tasks/SKILL.md) | Add, find, update and file the owner's Workspace tasks (Markdown files in tasks/) with the tasks command, including duplicate checks for tasks created from email or by routines. |
 
 ## Game production in 0.4.14
 

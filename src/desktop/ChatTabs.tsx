@@ -20,14 +20,18 @@ function Swatches({ label, value, onChange }: { label: string; value: string | n
   </div>
 }
 
-export default function ChatTabs({ items, selectedId, agents, groups, collapsed, groupColors, historyCounts, choose, close, mark, toggleGroup, collapseOthers, setGroupColor }: {
+/** `vertical` lays the tabs out as a list in the Chats side panel: drops then land above or below, and the list scrolls on its own. */
+export default function ChatTabs({ items, selectedId, agents, groups, collapsed, groupColors, historyCounts, choose, close, mark, toggleGroup, collapseOthers, setGroupColor, vertical = false }: {
   items: ChatSession[]; selectedId?: string; agents: AgentInfo[]; groups: string[]; collapsed: string[]; groupColors: Record<string, string>; historyCounts: Record<string, number>
   choose: (id: string) => void; close: (id: string) => void; mark: (item: ChatSession) => void; toggleGroup: (name: string) => void; collapseOthers: (name: string) => void; setGroupColor: (name: string, value: string | null) => void
+  vertical?: boolean
 }) {
   const workers = useWorkingAgents(items)
   const gesture = useRef<Drag | null>(null)
   const drop = useRef<Drop | null>(null)
   const suppressClick = useRef(false)
+  const list = useRef<HTMLDivElement>(null)
+  const edgeScroll = useRef(0)
   const [dragging, setDragging] = useState<{ id: string; group?: string; pinned: boolean; x: number; y: number } | null>(null)
   const [target, setTarget] = useState<Drop | null>(null)
   const [menu, setMenu] = useState<Menu | null>(null)
@@ -42,14 +46,29 @@ export default function ChatTabs({ items, selectedId, agents, groups, collapsed,
     setEditing(null)
     if (item && name && name !== item.name) api(`/sessions/${item.id}`, { name }, 'PATCH').catch(reportError)
   }
-  const clear = () => { gesture.current = null; drop.current = null; setDragging(null); setTarget(null) }
+  const clear = () => { cancelAnimationFrame(edgeScroll.current); gesture.current = null; drop.current = null; setDragging(null); setTarget(null) }
   const clearRef = useRef(clear)
   useEffect(() => { clearRef.current = clear })
   useEffect(() => {
     const cancel = (event: KeyboardEvent) => { if (event.key === 'Escape') clearRef.current() }
     window.addEventListener('keydown', cancel)
-    return () => window.removeEventListener('keydown', cancel)
+    return () => { window.removeEventListener('keydown', cancel); cancelAnimationFrame(edgeScroll.current) }
   }, [])
+  // The side list scrolls, so a chat chosen by shortcut, switcher or a new tab is brought into view.
+  useEffect(() => {
+    if (vertical && selectedId) list.current?.querySelector(`[data-chat-tab="${CSS.escape(selectedId)}"]`)?.scrollIntoView({ block: 'nearest' })
+  }, [vertical, selectedId, items.length])
+  /** While a drag holds the pointer near the top or bottom of the side list, the list keeps scrolling. */
+  function scrollNearEdge(y: number) {
+    cancelAnimationFrame(edgeScroll.current)
+    const box = list.current
+    if (!vertical || !box) return
+    const rect = box.getBoundingClientRect(), zone = 36
+    const speed = y < rect.top + zone ? -Math.min(18, Math.ceil((rect.top + zone - y) / 3)) : y > rect.bottom - zone ? Math.min(18, Math.ceil((y - rect.bottom + zone) / 3)) : 0
+    if (!speed) return
+    const step = () => { box.scrollTop += speed; edgeScroll.current = requestAnimationFrame(step) }
+    edgeScroll.current = requestAnimationFrame(step)
+  }
   useEffect(() => {
     if (!menu) return
     const dismiss = (event: Event) => { if (event.type === 'resize' || !(event.target as HTMLElement | null)?.closest?.('.tab-menu')) setMenu(null) }
@@ -77,10 +96,14 @@ export default function ChatTabs({ items, selectedId, agents, groups, collapsed,
     if (!current.moving && Math.hypot(event.clientX - current.startX, event.clientY - current.startY) < 6) return
     current.moving = true; suppressClick.current = true
     setDragging({ id: current.id, group: current.group, pinned: current.pinned, x: event.clientX, y: event.clientY })
+    scrollNearEdge(event.clientY)
     const point = document.elementFromPoint(event.clientX, event.clientY)
     const element = point?.closest<HTMLElement>('[data-chat-tab]')
     const item = items.find(item => item.id === element?.dataset.chatTab)
-    const side = (box: HTMLElement) => { const rect = box.getBoundingClientRect(); return event.clientY >= rect.top + rect.height / 2 ? 'after' : 'before' }
+    const side = (box: HTMLElement) => {
+      const rect = box.getBoundingClientRect()
+      return (vertical ? event.clientY >= rect.top + rect.height / 2 : event.clientX >= rect.left + rect.width / 2) ? 'after' : 'before'
+    }
     let next: Drop | null = null
     if (current.group) {
       // A group lands beside an ungrouped tab or beside another whole group.
@@ -143,9 +166,10 @@ export default function ChatTabs({ items, selectedId, agents, groups, collapsed,
       else projects.set(key, [item])
     }
   }
-  return <div className={`chat-tabs ${dragging ? 'is-reordering' : ''}`} role="tablist" aria-orientation="vertical" aria-label="Agent chats">
+  return <div ref={list} className={`chat-tabs ${vertical ? 'vertical' : ''} ${dragging ? 'is-reordering' : ''}`} role="tablist" aria-label="Agent chats" aria-orientation={vertical ? 'vertical' : 'horizontal'}>
     {grouped.map(group => {
       if (!group.name) {
+        if (!vertical) return group.items.map(renderTab)
         const item = group.items[0]
         const key = `${item.pinned}:${projectKey(item.cwd)}`
         const project = projects.get(key)

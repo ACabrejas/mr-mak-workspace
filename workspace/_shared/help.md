@@ -63,6 +63,26 @@ The starter's My Dream Game and Creative MCP Connections include editable exampl
 tabs. Existing custom HTML pages keep their layouts. Phone access can read the
 new cards; their editor is available in the desktop Workspace.
 
+## Tasks
+
+**Tasks** on the right-hand rail is your to-do list, for any project or none.
+Its number counts tasks overdue, due today or waiting for review. Add a task at
+the top, tick it to finish, click it to set its project, due date and the rest.
+Agents add and update tasks with `node scripts/tasks.mjs`; the list follows at
+once. The board button opens all tasks in columns; a project card has a Tasks
+tab, and a `task:<id>` link on any page opens that task. Voice requests and a
+paired phone can add and tick off tasks too. Task files stay in
+`tasks/`, outside Git. The guide is `docs/tasks.md`.
+
+## Routines
+
+**Routines** on the rail runs agent instructions on a schedule. At its time a
+routine opens a chat in the Routines tab group with its instructions, while
+Mr. Mak is running; a run missed while it was closed starts once when it opens
+again, within a day. You turn a routine on and choose its permissions in the
+panel. Routine files stay in `routines/`, outside Git. The guide is
+`docs/routines.md`.
+
 ## Files and previews
 
 **Files** shows the actual project folders. Main folders is a focused view;
@@ -70,6 +90,24 @@ All files shows the wider tree. Hover a folder to reveal its Explorer shortcut
 (Finder on macOS, your file manager on Linux).
 Select a file to preview it. Images can be enlarged and downloaded, and Markdown
 opens with **Preview** and **Edit** modes. Save only when you want to change the file.
+
+In Preview, click a paragraph, heading, list item or table cell to edit its text
+where it is, pictures and formatting included. Ctrl+B, Ctrl+I, Ctrl+E (code) and
+Ctrl+K (link) format it; **Enter** or clicking elsewhere saves, Shift+Enter starts
+a new line, **Esc** cancels and **Undo edit** takes back the last change. Only
+that text changes in the file. Use **Edit** to add or remove blocks, rows or
+pictures.
+
+HTML tabs whose builder marks the text it takes from source files, such as a
+project wiki, edit the same way: the change goes into the source file and shows
+on the page at once, and the next build makes the same page. Text the builder
+generates stays as it is. A name or title the builder marks (a page's big
+heading, a skill's name) is plain text: renaming it changes every place the page
+shows it, and the status line says how many. A menu entry opens with one click
+and is renamed with a double click. Descriptions read from a data file (a
+skill's summary, an item's effect, a paragraph of a character sheet) edit like
+paragraphs and go back into their file as Markdown; links inside them stay
+whole.
 
 | Folder | What belongs here |
 | --- | --- |

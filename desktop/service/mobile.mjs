@@ -29,8 +29,8 @@ const DEVICE_IDLE_TTL = 30 * 24 * 60 * 60 * 1000;
 const send = (ws, value) => { if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(value)); };
 
 export class MobileGateway {
-  constructor({ repo, uiDir, stateDir, sessions, attachments, settings, changed, closeChat, transport = new TailscaleTransport(), dictation = new MobileDictation(repo), chooseDictation, readAloud = new LocalReadAloud(repo), transcripts = new ConversationTranscripts(), sendPush }) {
-    Object.assign(this, { repo, uiDir, sessions, attachments, settings, changed, closeChat, transport });
+  constructor({ repo, uiDir, stateDir, sessions, attachments, settings, changed, closeChat, tasks = null, transport = new TailscaleTransport(), dictation = new MobileDictation(repo), chooseDictation, readAloud = new LocalReadAloud(repo), transcripts = new ConversationTranscripts(), sendPush }) {
+    Object.assign(this, { repo, uiDir, sessions, attachments, settings, changed, closeChat, tasks, transport });
     this.file = path.join(stateDir, 'mobile-access.json');
     this.saves = Promise.resolve(); this.pending = new Map(); this.clients = new Set(); this.inflight = new Map(); this.uploads = new Map(); this.queues = new Map();
     this.transcripts = transcripts; this.conversationMedia = new ConversationMedia(); this.active = false; this.error = ''; this.origin = ''; this.rates = new Map();
@@ -322,6 +322,22 @@ export class MobileGateway {
           const image = await this.attachments.save(Buffer.concat(chunks), decodeURIComponent(request.headers['x-file-name'] || 'Phone image'));
           const id = randomUUID(); this.uploads.set(id, { ...image, deviceId: device.id, expires: Date.now() + 24 * 60 * 60 * 1000 });
           return json(response, 201, { id, name: image.name });
+        }
+        if (route === '/mobile/api/tasks' || route === '/mobile/api/tasks/update') {
+          if (!this.tasks) fail('Tasks are not available.', 404);
+          // The phone reads open tasks and the last week's finished ones; it adds a title,
+          // finishes, reopens, dismisses or reschedules, and marks a task reviewed.
+          const phoneTask = ({ path: _path, ...task }) => task;
+          if (method === 'GET' && route === '/mobile/api/tasks') {
+            const week = Date.now() - 7 * 86400000;
+            const tasks = (await this.tasks.list({ status: 'all' })).filter(task => ['todo', 'doing'].includes(task.status) || Date.parse(task.completed || 0) > week);
+            return json(response, 200, { tasks: tasks.map(phoneTask), settings: await this.tasks.settings(), projects: (await this.tasks.projects()).map(({ id, title, status, pinned, area, matchHints }) => ({ id, title, status, pinned, area, matchHints })) });
+          }
+          if (method === 'POST' && route === '/mobile/api/tasks') return json(response, 201, phoneTask(await this.tasks.create({ title: data.title }, '')));
+          if (method === 'POST' && route === '/mobile/api/tasks/update') {
+            const fields = Object.fromEntries(['status', 'due', 'needsReview'].filter(key => data.fields && key in data.fields).map(key => [key, data.fields[key]]));
+            return json(response, 200, phoneTask(await this.tasks.update(String(data.id || ''), { fields, revision: data.revision })));
+          }
         }
         if (method === 'GET' && route === '/mobile/api/projects') return json(response, 200, await this.projects());
         if (method === 'POST' && route === '/mobile/api/sessions') {

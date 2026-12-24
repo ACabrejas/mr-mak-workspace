@@ -1,0 +1,73 @@
+/* The review panel beside an annotated report (AnnotatePanel.tsx). */
+.report-document.annotating { display: grid; grid-template-columns: minmax(0, 1fr) 380px; }
+.report-document.annotating > .report-frame { grid-column: 1; }
+.report-document.annotating > .report-loading { right: 380px; }
+
+.annotate-panel {
+  grid-column: 2; display: flex; flex-direction: column; min-height: 0; height: 100%;
+  border-left: 1px solid #ffffff14; background: #141519; color: #d3d0d9; font-size: 13px;
+}
+.annotate-panel button { font: inherit; color: inherit; cursor: pointer; }
+.annotate-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px 8px; }
+.annotate-head > div { display: grid; min-width: 0; }
+.annotate-head b { font-size: 14px; color: #f4eaf0; }
+.annotate-head span { color: #a29baa; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.annotate-head button { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid #ffffff14; border-radius: 7px; background: transparent; color: #a29baa; }
+.annotate-head button:hover { color: #f4eaf0; }
+
+.annotate-modes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 2px 14px 0; padding: 3px; border: 1px solid #ffffff12; border-radius: 9px; background: #0f1014; }
+.annotate-modes button { display: flex; align-items: center; justify-content: center; gap: 5px; padding: 6px 4px; border: 0; border-radius: 7px; background: transparent; color: #a29baa; font-size: 12px; }
+.annotate-modes button[aria-checked="true"] { background: #f0a0b02a; color: #f4eaf0; }
+.annotate-modes svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.annotate-hint { margin: 7px 14px 8px; color: #938b9d; font-size: 12px; min-height: 16px; }
+
+.annotate-notes { flex: 1; min-height: 0; overflow: auto; padding: 2px 14px 10px; display: grid; align-content: start; gap: 10px; }
+.annotate-empty { color: #938b9d; line-height: 1.5; }
+.annotate-note { border: 1px solid #ffffff14; border-radius: 10px; background: #1a1b21; padding: 9px; display: grid; gap: 7px; }
+.annotate-note.selected { border-color: #f0a0b0; box-shadow: 0 0 0 1px #f0a0b0 inset; }
+.annotate-note.done { opacity: .75; }
+.annotate-note > header { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.annotate-n { display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; background: #f0a0b0; color: #16131a; font-weight: 700; font-size: 12px; }
+.annotate-note.sent .annotate-n { background: #9cc5ff; }
+.annotate-note.done .annotate-n { background: #8ff0d8; }
+.annotate-where { flex: 1; min-width: 0; color: #c9c3cf; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.annotate-status { color: #938b9d; font-size: 11px; white-space: nowrap; }
+.annotate-status.done { color: #8ff0d8; }
+.annotate-status.sent { color: #9cc5ff; }
+.annotate-shot { display: block; border-radius: 7px; overflow: hidden; background: #0d0e12; }
+.annotate-shot img { display: block; width: 100%; max-height: 200px; object-fit: contain; }
+.annotate-note textarea { width: 100%; box-sizing: border-box; resize: vertical; min-height: 64px; padding: 8px 9px; border: 1px solid #ffffff1c; border-radius: 8px; background: #101115; color: #f4eaf0; font: inherit; line-height: 1.45; }
+.annotate-note textarea:focus { outline: none; border-color: #f0a0b0aa; }
+.annotate-text { margin: 0; white-space: pre-wrap; line-height: 1.45; }
+.annotate-images { display: flex; flex-wrap: wrap; gap: 6px; }
+.annotate-images img { width: 64px; height: 64px; object-fit: cover; border-radius: 6px; border: 1px solid #ffffff14; }
+.annotate-links { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; }
+.annotate-links li { display: flex; align-items: center; gap: 6px; color: #c9c3cf; font-size: 12px; }
+.annotate-links li::before { content: '↗'; color: #938b9d; }
+.annotate-links button { border: 0; background: transparent; color: #938b9d; padding: 0 3px; }
+.annotate-link-form { display: flex; gap: 6px; }
+.annotate-link-form input { flex: 1; min-width: 0; padding: 6px 8px; border: 1px solid #ffffff1c; border-radius: 7px; background: #101115; color: #f4eaf0; font: inherit; }
+.annotate-reply { margin: 0; padding: 7px 9px; border-radius: 7px; background: #8ff0d814; color: #d6f7ee; line-height: 1.45; }
+.annotate-reply b { color: #8ff0d8; margin-right: 4px; }
+.annotate-muted { margin: 0; color: #938b9d; font-size: 12px; }
+.annotate-warn { margin: 0; color: #f3c58f; font-size: 12px; }
+.annotate-ok { margin: 0; color: #8ff0d8; font-size: 12px; }
+.annotate-note > footer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.annotate-note > footer > button, .annotate-file { padding: 4px 9px; border: 1px solid #ffffff17; border-radius: 7px; background: transparent; color: #c9c3cf; font-size: 12px; cursor: pointer; }
+.annotate-note > footer > button:hover, .annotate-file:hover { color: #f4eaf0; border-color: #ffffff30; }
+.annotate-file input { display: none; }
+.annotate-note .annotate-delete { margin-left: auto; color: #938b9d; }
+.annotate-note .voice-input, .annotate-note [class*="voice"] { flex: 0 0 auto; }
+
+.annotate-foot { display: grid; gap: 8px; padding: 10px 14px 14px; border-top: 1px solid #ffffff12; }
+.annotate-to { display: flex; align-items: center; gap: 8px; color: #938b9d; font-size: 12px; }
+.annotate-to span { color: #f4eaf0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.annotate-to select { flex: 1; min-width: 0; padding: 5px 7px; border: 1px solid #ffffff1c; border-radius: 7px; background: #101115; color: #f4eaf0; font: inherit; }
+.annotate-send { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 9px 12px; border: 0; border-radius: 9px; background: #f0a0b0; color: #16131a !important; font-weight: 600; }
+.annotate-send:disabled { opacity: .45; cursor: default; }
+.annotate-clear { justify-self: start; padding: 0; border: 0; background: transparent; color: #938b9d; font-size: 12px; text-decoration: underline; }
+
+.annotate-toggle { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border: 1px solid #ffffff18; border-radius: 8px; background: transparent; color: #c9c3cf; font: inherit; font-size: 12px; cursor: pointer; }
+.annotate-toggle:hover { color: #f4eaf0; border-color: #ffffff30; }
+.annotate-toggle[aria-pressed="true"] { background: #f0a0b02a; border-color: #f0a0b0aa; color: #f4eaf0; }
+.annotate-toggle svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }

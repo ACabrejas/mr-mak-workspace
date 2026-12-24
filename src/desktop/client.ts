@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
-import type { DesktopState, Preview, ServiceEvent } from './types'
+import type { CoordinatorRuntime, DesktopState, Preview, ServiceEvent } from './types'
+import { makView } from './makView'
 import { anySignal } from '../lib/abort'
 
 const params = new URLSearchParams(window.location.search)
@@ -19,7 +20,7 @@ const listeners = new Set<() => void>()
 const events = new Set<(event: ServiceEvent) => void>()
 let state: DesktopState = {
   ready: false, connected: false, error: null, repo: '', contentBase: '', agents: [], sessions: [], selectedId: null, notices: [],
-  settings: { defaultAgent: 'codex', defaultBypass: false }, coordinator: 'idle', voice: { configured: false, owner: null }, operations: [], preview: null, voiceHistory: [],
+  settings: { defaultAgent: 'codex', defaultBypass: false }, coordinator: 'idle', voice: { configured: false, owner: null }, operations: [], preview: null, voiceHistory: [], coordinatorRuntime: { status: null, log: [] },
 }
 let socket: WebSocket | null = null
 let started = false
@@ -40,6 +41,13 @@ export async function api<T>(path: string, data?: unknown, method?: string, opti
     headers: { Authorization: `Bearer ${token}`, ...(data === undefined ? {} : { 'Content-Type': 'application/json' }) },
     body: data === undefined ? undefined : JSON.stringify(data),
   })
+  const value = await response.json()
+  if (!response.ok) throw new Error(value.error || `Request failed (${response.status})`)
+  return value as T
+}
+/** POST raw bytes (an image) to the service; answers its JSON. */
+export async function apiUpload<T>(path: string, body: Blob): Promise<T> {
+  const response = await fetch(`/api${path}`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/octet-stream' }, body })
   const value = await response.json()
   if (!response.ok) throw new Error(value.error || `Request failed (${response.status})`)
   return value as T
@@ -86,6 +94,8 @@ export function sendEvent(value: unknown) {
   socket.send(JSON.stringify(value)); return true
 }
 export function selectChat(id: string) {
+  // With Mr. Mak in the chat list, choosing a chat, by any route, shows that chat rather than Mr. Mak's page.
+  if (surface === 'chats' && state.settings.coordinatorPresentation === 'chats') makView.close()
   update({ selectedId: id }); sendEvent({ type: 'selected', id })
   localStorage.setItem('mrmak.selectedChat', id)
 }
@@ -98,7 +108,7 @@ export async function startDesktop() {
     const initial = await api<DesktopState>('/bootstrap')
     const selected = localStorage.getItem('mrmak.selectedChat')
     if (surface === 'workspace' && !location.hash && initial.settings.workspaceRoute?.startsWith('#/')) history.replaceState(null, '', location.pathname + location.search + initial.settings.workspaceRoute)
-    update({ ...initial, ready: true, error: null, selectedId: initial.sessions.some(item => item.id === selected) ? selected : initial.selectedId })
+    update({ ...initial, coordinatorRuntime: initial.coordinatorRuntime || { status: null, log: [] }, ready: true, error: null, selectedId: initial.sessions.some(item => item.id === selected) ? selected : initial.selectedId })
     connect()
   } catch (error) { started = false; reportError(error) }
 }
@@ -119,6 +129,12 @@ function connect() {
     }
     if (event.type === 'service-error') reportError(event.error || 'Connection error')
     if (event.type === 'coordinator-state') update({ coordinator: event.state || 'idle' })
+    // The service restarts its log with the service; after a reconnection the whole record is read again.
+    if (event.type === 'connected' && state.ready) api<CoordinatorRuntime>('/coordinator/runtime').then(coordinatorRuntime => update({ coordinatorRuntime })).catch(() => {})
+    if (event.type === 'coordinator-runtime' && event.runtime) {
+      const known = new Set(state.coordinatorRuntime.log.map(entry => entry.id))
+      update({ coordinatorRuntime: { status: event.runtime, log: [...state.coordinatorRuntime.log, ...(event.entries || []).filter(entry => !known.has(entry.id))].slice(-300) } })
+    }
     if (event.type === 'coordinator-result' && event.operation) {
       const operation = event.operation
       update({ operations: [...state.operations.filter(item => item.id !== operation.id), operation].slice(-50) })

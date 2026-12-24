@@ -26,7 +26,32 @@ export interface RecentProject { path: string; name: string; sources: ('workspac
 export interface Handoff { status: 'summarizing' | 'opening' | 'done' | 'failed'; error?: string | null; sessionId?: string | null; file?: string | null; at: string }
 export interface Notice { id: string; sessionId: string; name: string; kind: string; text: string; at: string }
 export interface Operation { id: string; text: string; status: string; result?: string; at: string; images?: string[] }
-export interface Settings { defaultAgent: AgentId; transcribeProvider?: 'local' | 'openai' | 'openrouter' | 'off'; defaultBypass: boolean; defaultEffort?: Effort; terminalFontSize?: number; terminalAppearance?: 'focus' | 'original'; workspaceTheme?: ThemePreference; chatTheme?: ThemePreference; workspaceRoute?: string | null; selectedId?: string | null; coordinatorEffort?: 'medium' | 'high'; voiceName?: string; voiceStyle?: string; handoffAfter?: number; handoffAt?: number; terminalOptionMeta?: boolean; collapsedGroups?: string[]; groupColors?: Record<string, string>; systemEvents?: SystemEventsMode }
+export interface Settings { defaultAgent: AgentId; transcribeProvider?: 'local' | 'openai' | 'openrouter' | 'off'; defaultBypass: boolean; defaultEffort?: Effort; terminalFontSize?: number; terminalAppearance?: 'focus' | 'original'; workspaceTheme?: ThemePreference; chatTheme?: ThemePreference; workspaceRoute?: string | null; selectedId?: string | null; coordinatorEffort?: 'medium' | 'high'; voiceName?: string; voiceStyle?: string; handoffAfter?: number; handoffAt?: number; terminalOptionMeta?: boolean; collapsedGroups?: string[]; groupColors?: Record<string, string>; systemEvents?: SystemEventsMode; chatTabsLayout?: ChatTabsLayout; chatSidebarWidth?: number; coordinatorModel?: string | null; coordinatorProvider?: 'codex' | 'claude'; coordinatorClaudeModel?: string | null; coordinatorPresentation?: CoordinatorPresentation }
+/** Mr. Mak in the Chats window: its own panel, or the first entry of the chat list. */
+export type CoordinatorPresentation = 'dock' | 'chats'
+/** A model the coordinator's provider lists for the signed-in account. `resolved` is what an alias stands for. */
+export interface CoordinatorModel { id: string; name: string; description: string; catalogDefault: boolean; efforts: string[]; images: boolean; resolved?: string }
+/** What the coordinator's process has reported. null means the provider has not said yet; nothing is guessed. */
+export interface CoordinatorStatus {
+  /** The program that runs the coordinator, the ones that could, and one still finishing a request after a change. */
+  provider: { id: string; label: string; account: { type: string; plan: string | null } | null; runtime: string; options: { id: string; label: string; available: boolean }[]; busyOn: string | null }
+  /** The provider's names for the model IDs below, where its list has been read. */
+  names: Record<string, string>
+  state: string
+  saved: { model: string | null; effort: 'medium' | 'high' }
+  default: { model: string; source: 'thread' | 'config' | 'catalog' | 'session' } | null
+  running: { model: string | null; provider: string | null; effort: string | null; since: string; rerouted: string | null } | null
+  pending: string | null
+  failure: { model: string; message: string; at: string } | null
+  process: { startedAt: string; cli: string | null } | null
+  usage: { context: number | null; total: number | null; window: number | null } | null
+  diagnostics: number; warnings: number
+  limits: string[]
+  voice: { provider: string; model: string }
+}
+export interface RuntimeEntry { id: number; at: string; kind: string; text: string }
+export interface CoordinatorRuntime { status: CoordinatorStatus | null; log: RuntimeEntry[] }
+export type ChatTabsLayout = 'top' | 'side'
 export type SystemEventsMode = 'full' | 'compact' | 'hidden'
 export interface VoiceOwner { clientId: string; surface: 'chats' | 'workspace' }
 export interface FileEntry { name: string; path: string; directory: boolean; size: number; modifiedAt: string | null }
@@ -37,11 +62,12 @@ export interface DesktopState {
   ready: boolean; connected: boolean; error: string | null; repo: string; contentBase: string
   agents: AgentInfo[]; sessions: ChatSession[]; selectedId: string | null; notices: Notice[]
   settings: Settings; coordinator: string; voice: { configured: boolean; owner: VoiceOwner | null }
-  operations: Operation[]; preview: Preview | null
+  operations: Operation[]; preview: Preview | null; coordinatorRuntime: CoordinatorRuntime
   voiceHistory: { id: string; at: string; captions: { role: 'user' | 'assistant'; text: string; start: number; end: number }[] }[]
 }
 export interface ServiceEvent {
   type: string; id?: string; data?: string; sequence?: number; session?: ChatSession; sessions?: ChatSession[]
   selectedId?: string; sessionId?: string; state?: string; error?: string; notice?: Notice
   operation?: Operation; settings?: Settings; owner?: VoiceOwner | null; window?: string; route?: string; preview?: Preview; handoff?: Handoff
+  runtime?: CoordinatorStatus; entries?: RuntimeEntry[]
 }

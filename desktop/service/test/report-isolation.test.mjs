@@ -47,7 +47,10 @@ test('script-capable documents get an origin and an expiring grant for their own
     const policy = report.response.headers.get('content-security-policy'), folder = `${report.origin}/view/${report.token}/workspace/card/`;
     assert.match(policy, /^sandbox allow-scripts allow-same-origin allow-forms allow-popups allow-downloads;/);
     assert.ok(!policy.includes('allow-popups-to-escape-sandbox')); assert.ok(!policy.includes('allow-top-navigation'));
-    assert.ok(policy.includes(`connect-src ${folder};`)); assert.ok(policy.includes(`frame-src ${folder};`)); assert.ok(policy.includes("worker-src 'none';"));
+    // The shared 3D viewer's decoders: its files, blob workers and WebAssembly, never a worker from a file.
+    const viewer = `${report.origin}/view/${report.token}/workspace/_shared/viewer3d/`;
+    assert.ok(policy.includes(`connect-src ${folder} ${viewer} blob: data:;`)); assert.ok(policy.includes(`frame-src ${folder};`)); assert.ok(policy.includes('worker-src blob:;'));
+    assert.ok(policy.includes("script-src 'unsafe-inline' 'wasm-unsafe-eval' "));
     assert.ok(policy.includes("default-src 'none'")); assert.ok(policy.includes("form-action 'none'"));
     assert.ok(policy.endsWith(`frame-ancestors ${files.uiOrigin} ${report.origin}`));
     assert.ok(!policy.includes(repoToken));
@@ -95,6 +98,7 @@ test('script-capable documents get an origin and an expiring grant for their own
     const page = await open(path.join(outside, 'page.html'));
     assert.equal(page.response.status, 200); assert.equal(await status(page.origin, page.token, 'page.css'), 200);
     assert.ok(!page.response.headers.get('content-security-policy').includes('workspace/_shared'));
+    assert.ok(page.response.headers.get('content-security-policy').includes("worker-src 'none';"));
 
     files.scoped.get(report.token).expires = Date.now() - 1;
     assert.equal(await own(report.token, 'workspace/card/assets/data.json'), 404);

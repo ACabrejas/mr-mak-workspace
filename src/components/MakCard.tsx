@@ -5,6 +5,7 @@ import { cardCover, cardIcon, cardImageUrl, cardPhase, cardProgress } from '../l
 import { categoryIcon } from '../lib/categories'
 import { contentUrl } from '../desktop/client'
 import { EntityStatusButton } from './EntityControls'
+import { useTasks } from '../desktop/taskStore'
 
 /**
  * The design-system card: glass surface over the aura, gradient edge
@@ -14,6 +15,8 @@ import { EntityStatusButton } from './EntityControls'
  */
 export default function MakCard({ entity }: { entity: WorkspaceEntity }) {
   const steps = entity.steps.length
+  const { data } = useTasks()
+  const openTasks = data?.tasks.filter(task => task.project === entity.id && (task.status === 'todo' || task.status === 'doing')).length || 0
   // Cover, phase and progress are optional; a card without them is unchanged.
   // A cover that fails to load is dropped, so it leaves no empty band.
   const cover = cardCover(entity), icon = cardIcon(entity)
@@ -84,6 +87,7 @@ export default function MakCard({ entity }: { entity: WorkspaceEntity }) {
         </span>
         <span>·</span>
         <span>{entity.updated ?? entity.created}</span>
+        {openTasks > 0 && <><span>·</span><span className="card-tasks">{openTasks} open task{openTasks === 1 ? '' : 's'}</span></>}
         <span className="card-open" aria-hidden="true">
           open →
         </span>
