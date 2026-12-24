@@ -43,6 +43,22 @@ current app view stays open.
 
 ## Projects and the Conversation view
 
+### Codex subagents from Antigravity
+
+In a running Antigravity chat, select **Codex** in the footer, choose a model and effort, enter the task and select **Start subagent**. Open **Codex** again to read results or cancel. Each job runs a fresh, ephemeral Codex CLI turn in the parent chat's working folder. It uses your Codex quota and workspace-write permissions. It can change files without prompting. It receives the task you enter and can read project instructions. It has no parent chat history or permanent tab.
+
+Antigravity can also run the helper in its terminal. These PowerShell examples assume you picked an exact `MODEL:EFFORT` from the first command. Replace `ID` with the job ID returned by start.
+
+```powershell
+& $env:MRMAK_CODEX_NODE $env:MRMAK_CODEX_CLI models
+'Review the selected files and report findings.' | & $env:MRMAK_CODEX_NODE $env:MRMAK_CODEX_CLI start MODEL:EFFORT
+& $env:MRMAK_CODEX_NODE $env:MRMAK_CODEX_CLI list
+& $env:MRMAK_CODEX_NODE $env:MRMAK_CODEX_CLI wait ID
+& $env:MRMAK_CODEX_NODE $env:MRMAK_CODEX_CLI cancel ID
+```
+
+Each Antigravity terminal runs its own embedded server and receives a grant for its own jobs. Keep grants private. Closing the dialog leaves tasks running. Closing the parent terminal stops them. The latest 20 finished jobs per chat stay in memory until the workspace exits. Cancellation leaves any edits in place. Review changes and assign separate files to concurrent workers. If a wait times out, use the same ID to check it again.
+
 ### Gemini subagents
 
 Open a running Codex chat and select **Gemini** in the footer. Pick a direct Gemini model from the installed Antigravity CLI, describe a specific task and select **Start subagent**. Each worker gets the task and chat folder, uses your Antigravity quota and follows its headless permissions. It can change files. Give parallel workers separate files. Approval requests may be denied in headless mode.

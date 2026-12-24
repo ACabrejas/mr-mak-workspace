@@ -8,15 +8,15 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect } from '@playwright/test';
 import { createService } from '../server.mjs';
-import { launchBrowser } from './browser.mjs';
+import { launchBrowser, desktopAuth } from './browser.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 await mkdir(path.join(root, '.cache'), { recursive: true });
 const repo = await mkdtemp(path.join(root, '.cache/conversation-ui-'));
 await mkdir(path.join(repo, 'workspace')); await mkdir(path.join(repo, '.mrmak'));
 await writeFile(path.join(repo, 'workspace/workspace.json'), '{"entities":[]}');
-const ids = ['conversation-a', 'conversation-b', 'conversation-claude'];
-await writeFile(path.join(repo, '.mrmak/sessions.json'), JSON.stringify(ids.map((id, tabOrder) => ({ id, tabOrder, name: `Review ${tabOrder + 1}`, agent: id === 'conversation-claude' ? 'claude' : 'codex', group: 'Game', cwd: repo, open: true, status: 'stopped', pinned: false, hasConversation: false, cols: 90, rows: 28, createdAt: '2026-10-18T08:00:00Z', updatedAt: '2026-10-18T08:00:00Z' }))));
+const ids = ['conversation-a', 'conversation-b', 'conversation-claude', 'conversation-agy'];
+await writeFile(path.join(repo, '.mrmak/sessions.json'), JSON.stringify(ids.map((id, tabOrder) => ({ id, tabOrder, name: `Review ${tabOrder + 1}`, agent: id === 'conversation-claude' ? 'claude' : id === 'conversation-agy' ? 'antigravity' : 'codex', group: 'Game', cwd: repo, open: true, status: 'stopped', pinned: false, hasConversation: false, cols: 90, rows: 28, createdAt: '2026-10-18T08:00:00Z', updatedAt: '2026-10-18T08:00:00Z' }))));
 let service, browser;
 const writes = [], errors = [];
 let command = 'echo first', option = 0, showPrompt = false, multiple = null, own = null;
@@ -82,6 +82,7 @@ try {
   browser = await launchBrowser();
   const page = await browser.newPage({ viewport: { width: 900, height: 760 } });
   page.setDefaultTimeout(12000); page.on('pageerror', error => errors.push(error.message));
+  await desktopAuth(page.context(), service.urls.chats);
   await page.goto(service.urls.chats);
   const counter = page.getByRole('button', { name: '2 agents working on Review 1' });
   await counter.click();
@@ -245,6 +246,32 @@ try {
     await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeVisible();
     assert.equal(await page.locator('.desk-conversation').evaluate(node => node.scrollWidth > node.clientWidth + 1), false);
   }
+  const reverse = service.sessions.codexEnvironment(ids[3]);
+  const grant = { authorization: 'Bearer ' + reverse.MRMAK_CODEX_GRANT };
+  for (const route of ['/api/bootstrap', '/api/sessions/' + ids[3] + '/gemini', '/api/sessions/' + main.id + '/codex']) {
+    assert.equal((await fetch(service.origin + route, { headers: grant })).status, 401);
+  }
+  assert.equal((await fetch(reverse.MRMAK_CODEX_URL, { headers })).status, 401);
+  service.codexJobs.models = async () => [{ id: 'test-model:high' }];
+  service.codexJobs.start = service.gemini.start;
+  await page.locator('[data-chat-tab="conversation-agy"] [role=tab]').click();
+  await page.getByRole('button', { name: 'Codex subagents' }).click();
+  const codex = page.getByRole('dialog', { name: 'Codex subagents' });
+  await codex.getByLabel('Codex model').selectOption('test-model:high');
+  await codex.getByLabel('Task').fill('Review');
+  await codex.getByRole('button', { name: 'Start subagent' }).click();
+  await expect(codex.getByText('Reviewing')).toBeVisible();
+  await expect(page.locator('[data-chat-tab="conversation-agy"] .agent-count')).toHaveText('1');
+  await codex.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(codex.getByText('cancelled')).toBeVisible();
+  await codex.getByLabel('Task').fill('Finish');
+  await codex.getByRole('button', { name: 'Start subagent' }).click();
+  await expect(codex.getByText('Review complete')).toBeVisible();
+  const child = service.codexJobs.jobs(ids[3])[0];
+  const read = await promisify(execFile)(reverse.MRMAK_CODEX_NODE, [reverse.MRMAK_CODEX_CLI, 'wait', child.id], { env: { ...process.env, ...reverse } });
+  assert.equal(JSON.parse(read.stdout).result, 'Review complete');
+  service.codexJobs.stop(ids[3]);
+  assert.equal((await fetch(reverse.MRMAK_CODEX_URL, { headers: grant })).status, 401);
   assert.deepEqual(errors, []);
   await page.screenshot({ path: path.join(repo, 'conversation.png') });
   console.log(JSON.stringify({ ok: true, fixture: repo, checks: ['stable Markdown while typing and polling', 'changed Markdown refreshes without losing the draft', 'Markdown and links', 'independent drafts', 'Terminal toggle', 'soft line breaks and sending', 'stale prompt rejected without input', 'permission navigation and confirmation', 'multiple choice boxes and submit','command autocomplete and terminal handoff', '500/900px layout'] }));

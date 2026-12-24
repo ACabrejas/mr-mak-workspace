@@ -3,27 +3,35 @@ import { fileURLToPath } from 'node:url';
 import { secret, publicError } from './util.mjs';
 import { listGeminiModels, startGeminiWorker } from './gemini-worker.mjs';
 
+import { listCodexModels, startCodexWorker, validCodexModel } from './codex-worker.mjs';
+
 // Only a running parent's terminal gets this capability. Never serialize it
 // into session metadata or give it access to the general desktop API.
-export class GeminiJobs {
+export class Delegation {
   grants = new Map();
   history = new Map();
   running = new Map();
   closed = false;
 
-  constructor({ start = startGeminiWorker, models = listGeminiModels } = {}) {
-    this.start = start;
-    this.models = models;
+  constructor(target, { start, models } = {}) {
+    if (!['gemini', 'codex'].includes(target)) throw new Error('Unknown delegation target.');
+    this.target = target;
+    this.parent = target === 'codex' ? 'antigravity' : 'codex';
+    this.label = target === 'codex' ? 'Codex' : 'Gemini';
+    this.parentLabel = target === 'codex' ? 'Antigravity' : 'Codex';
+    this.start = start ?? (target === 'codex' ? startCodexWorker : startGeminiWorker);
+    this.models = models ?? (target === 'codex' ? listCodexModels : listGeminiModels);
   }
 
   environment(id, origin) {
     const grant = secret();
     this.grants.set(id, grant);
+    const prefix = 'MRMAK_' + this.target.toUpperCase();
     return {
-      MRMAK_GEMINI_GRANT: grant,
-      MRMAK_GEMINI_URL: `${origin}/api/sessions/${id}/gemini`,
-      MRMAK_GEMINI_NODE: process.execPath,
-      MRMAK_GEMINI_CLI: fileURLToPath(new URL('./gemini-cli.mjs', import.meta.url)),
+      [prefix + '_GRANT']: grant,
+      [prefix + '_URL']: origin + '/api/sessions/' + id + '/' + this.target,
+      [prefix + '_NODE']: process.execPath,
+      [prefix + '_CLI']: fileURLToPath(new URL('./delegate-cli.mjs', import.meta.url)),
     };
   }
 
@@ -31,13 +39,14 @@ export class GeminiJobs {
 
   agents(id) {
     return this.jobs(id).filter(job => job.status === 'running').map(({ id, model, startedAt, step }) =>
-      ({ id, name: model, type: 'Gemini', startedAt, updatedAt: startedAt, step }));
+      ({ id, name: model, type: this.label, startedAt, updatedAt: startedAt, step }));
   }
 
   launch(session, { model, prompt }) {
-    if (this.closed || session.agent !== 'codex' || !session.open || !session.process) throw new Error('Open a running Codex chat first.');
+    if (this.closed || session.agent !== this.parent || !session.open || !session.process) throw new Error('Open a running ' + this.parentLabel + ' chat first.');
     if (typeof prompt !== 'string' || !prompt.trim() || prompt.length > 32000) throw new Error('Enter a task of up to 32,000 characters.');
-    if (typeof model !== 'string' || !/^gemini-[a-z0-9.-]{1,100}$/i.test(model)) throw new Error('Select a Gemini model.');
+    const valid = this.target === 'codex' ? validCodexModel(model) : typeof model === 'string' && /^gemini-[a-z0-9.-]{1,100}$/i.test(model);
+    if (!valid) throw new Error('Select a ' + this.label + ' model.');
     const jobs = this.jobs(session.id);
     const job = { id: randomUUID(), model, prompt: prompt.trim(), status: 'running', step: 'Starting', result: '', startedAt: new Date().toISOString() };
     const worker = this.start({ cwd: session.cwd, model, prompt: job.prompt, onStep: step => {
@@ -58,7 +67,7 @@ export class GeminiJobs {
 
   cancel(id, jobId) {
     const job = this.jobs(id).find(item => item.id === jobId);
-    if (!job) throw new Error('Unknown Gemini task.');
+    if (!job) throw new Error('Unknown ' + this.label + ' task.');
     if (job.status === 'running') {
       this.running.get(job.id)?.cancel();
       Object.assign(job, { status: 'cancelled', step: '', result: '' });

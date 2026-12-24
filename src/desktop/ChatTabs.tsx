@@ -149,34 +149,30 @@ export default function ChatTabs({ items, selectedId, agents, groups, collapsed,
       className="chat-tab-select" aria-label={`${item.name} · ${chatActivityLabel(item)}`} title={`${agents.find(a => a.id === item.agent)?.label} · ${item.name}${item.group ? ` · ${item.group}` : ''}\n${chatActivityLabel(item)}\nDrag to reorder ${item.pinned ? 'pinned' : 'unpinned'} tabs · right-click for options\n${item.cwd}`}>
       <span style={{ color: agents.find(a => a.id === item.agent)?.color }}><SessionLogo session={item} /></span><span className="chat-tab-name">{item.name}</span>{item.pinned && <span className="tab-pinned" title="Pinned in History"><Icon name="pin" size={11} /></span>}
     </button>}
-    {editing?.id !== item.id && (item.status === 'running' || item.status === 'observing') && (item.agent === 'codex' || item.agent === 'claude') &&
+    {editing?.id !== item.id && (item.status === 'running' || item.status === 'observing') && ['codex', 'claude', 'antigravity'].includes(item.agent) &&
       <AgentCount session={item} workers={workers[item.id] || []} />}
     <button className="chat-tab-close" onClick={() => close(item.id)} aria-label={`Close ${item.name}`} title="Close tab · keep in History"><Icon name="close" size={12} /></button>
   </div>
   // Reorders arrive one tab at a time, so a group can be split for a moment; a
   // second run of the same group needs its own key or React leaves a stale copy.
   const runs = new Map<string, number>()
-  const projects = new Map<string, ChatSession[]>()
+  // A folder heading covers one adjacent run. Combining distant tabs would
+  // contradict drag order, saved tab order and keyboard navigation.
+  const rows: TabGroup[] = []
   for (const group of grouped) {
-    if (group.name) continue
-    for (const item of group.items) {
-      const key = `${item.pinned}:${projectKey(item.cwd)}`
-      const project = projects.get(key)
-      if (project) project.push(item)
-      else projects.set(key, [item])
-    }
+    const last = rows[rows.length - 1]
+    if (vertical && !group.name && last && !last.name && last.pinned === group.pinned &&
+      projectKey(last.items[0].cwd) === projectKey(group.items[0].cwd)) last.items.push(...group.items)
+    else rows.push({ ...group, items: [...group.items] })
   }
   return <div ref={list} className={`chat-tabs ${vertical ? 'vertical' : ''} ${dragging ? 'is-reordering' : ''}`} role="tablist" aria-label="Agent chats" aria-orientation={vertical ? 'vertical' : 'horizontal'}>
-    {grouped.map(group => {
+    {rows.map(group => {
       if (!group.name) {
         if (!vertical) return group.items.map(renderTab)
         const item = group.items[0]
-        const key = `${item.pinned}:${projectKey(item.cwd)}`
-        const project = projects.get(key)
-        if (project?.[0] !== item) return null
-        return <div key={`project:${key}`} className="chat-project">
+        return <div key={item.id} className="chat-project">
           <div className="chat-project-name" title={item.cwd}><Icon name="folder" size={13} /><span>{projectName(item.cwd)}</span></div>
-          {project.map(renderTab)}
+          {group.items.map(renderTab)}
         </div>
       }
       const key = `group:${group.pinned}:${group.name}`, run = (runs.get(key) || 0) + 1

@@ -7,7 +7,7 @@ type Workers = Record<string, WorkingAgent[]>
 
 export function useWorkingAgents(items: ChatSession[]) {
   const [workers, setWorkers] = useState<Workers>({})
-  const enabled = items.some(item => (item.status === 'running' || item.status === 'observing') && ['codex', 'claude'].includes(item.agent))
+  const enabled = items.some(item => (item.status === 'running' || item.status === 'observing') && ['codex', 'claude', 'antigravity'].includes(item.agent))
   useEffect(() => {
     if (!enabled) return
     let stopped = false, busy = false

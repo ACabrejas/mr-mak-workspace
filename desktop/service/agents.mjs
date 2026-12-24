@@ -125,7 +125,8 @@ export function terminalCommand(agent, { bypass = false, resumeId, nativeId, eff
     if (resumeId) args.push('--conversation', resumeId);
     if (bypass) args.push('--dangerously-skip-permissions');
     if (effort) args.push('--effort', effort);
-    if (antigravityLog) args.push('--log-file', antigravityLog);
+    // Keep each terminal's delegation grant out of the shared agy server.
+    if (antigravityLog) args.push('--no-server', '--log-file', antigravityLog);
   } else if (agent === 'kimi') {
     if (resumeId) args.push('--session', resumeId);
     if (bypass) args.push('--yolo');
@@ -157,7 +158,7 @@ export function childEnvironment(repo, { interactive = false } = {}) {
   // Drop host-agent identity from the parent so every terminal is an independent CLI.
   for (const key of Object.keys(env)) {
     // A Claude Code parent marks children as child sessions, and they then stop writing transcripts.
-    if (/^(CLAUDECODE|CLAUDE_CODE_(ENTRYPOINT|CHILD_SESSION|SESSION_ID|SESSION_ATTENDED|MESSAGING_SOCKET|MESSAGING_TOKEN|EXECPATH)|CLAUDE_(PID|EFFORT|PLUGIN_DATA|PLUGIN_ROOT)|CODEX_THREAD_ID|CODEX_TURN_ID|CODEX_SHELL|ANTIGRAVITY_AGENT|MRMAK_TOKEN|MRMAK_PARENT_PID)$/.test(key) || /^(MRMAK_OPENCODE|CODEX_COMPANION)_/.test(key)) delete env[key];
+    if (/^(CLAUDECODE|CLAUDE_CODE_(ENTRYPOINT|CHILD_SESSION|SESSION_ID|SESSION_ATTENDED|MESSAGING_SOCKET|MESSAGING_TOKEN|EXECPATH)|CLAUDE_(PID|EFFORT|PLUGIN_DATA|PLUGIN_ROOT)|CODEX_THREAD_ID|CODEX_TURN_ID|CODEX_SHELL|ANTIGRAVITY_AGENT|MRMAK_TOKEN|MRMAK_PARENT_PID)$/.test(key) || /^(MRMAK_OPENCODE|MRMAK_CODEX|MRMAK_GEMINI|CODEX_COMPANION)_/.test(key)) delete env[key];
   }
   return env;
 }

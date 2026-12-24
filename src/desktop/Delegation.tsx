@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { api } from './client'
 import { AgentLogo, Icon } from './Icons'
 import type { ChatSession } from './types'
-import './GeminiSubagents.css'
+import './Delegation.css'
 
-interface GeminiJob {
+interface DelegatedJob {
   id: string
   model: string
   prompt: string
@@ -16,10 +16,10 @@ interface GeminiJob {
 
 const message = (error: unknown) => error instanceof Error ? error.message : String(error)
 
-export default function GeminiSubagents({ session, connected }: { session: ChatSession; connected: boolean }) {
+export default function Delegation({ session, connected }: { session: ChatSession; connected: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [open, setOpen] = useState(false)
-  const [jobs, setJobs] = useState<GeminiJob[]>([])
+  const [jobs, setJobs] = useState<DelegatedJob[]>([])
   const [models, setModels] = useState<string[]>([])
   const [model, setModel] = useState('')
   const [prompt, setPrompt] = useState('')
@@ -27,7 +27,9 @@ export default function GeminiSubagents({ session, connected }: { session: ChatS
   const [error, setError] = useState('')
   const [readError, setReadError] = useState('')
   const [modelError, setModelError] = useState('')
-  const path = `/sessions/${session.id}/gemini`
+  const codex = session.agent === 'antigravity'
+  const label = codex ? 'Codex' : 'Gemini'
+  const path = `/sessions/${session.id}/${codex ? 'codex' : 'gemini'}`
 
   useEffect(() => {
     if (!open || !connected) return
@@ -36,10 +38,10 @@ export default function GeminiSubagents({ session, connected }: { session: ChatS
       if (stopped) return
       setModels(models)
       setModel(previous => models.includes(previous) ? previous : '')
-      setModelError(models.length ? '' : 'Antigravity returned no Gemini models.')
+      setModelError(models.length ? '' : `No ${label} models available.`)
     }).catch(error => { if (!stopped) setModelError(message(error)) })
     return () => { stopped = true }
-  }, [open, connected, path])
+  }, [open, connected, path, label])
 
   // Keep prior results available even if model discovery fails. Refresh immediately
   // after a start or cancellation without racing a poll from before that action.
@@ -48,7 +50,7 @@ export default function GeminiSubagents({ session, connected }: { session: ChatS
     let stopped = false, timer = 0
     async function refresh() {
       try {
-        const { jobs } = await api<{ jobs: GeminiJob[] }>(path)
+        const { jobs } = await api<{ jobs: DelegatedJob[] }>(path)
         if (!stopped) { setJobs(jobs); setReadError('') }
       } catch (error) { if (!stopped) setReadError(message(error)) }
       if (!stopped) timer = window.setTimeout(refresh, 2500)
@@ -72,20 +74,20 @@ export default function GeminiSubagents({ session, connected }: { session: ChatS
   }
 
   return <>
-    <button className="gemini-launch" aria-haspopup="dialog" aria-label="Gemini subagents"
+    <button className="gemini-launch" aria-haspopup="dialog" aria-label={label + ' subagents'}
       onClick={() => { setOpen(true); dialog.current?.showModal() }}>
-      <AgentLogo agent="antigravity" size={13} />Gemini
+      <AgentLogo agent={codex ? 'codex' : 'antigravity'} size={13} />{label}
     </button>
-    <dialog className="desk-dialog gemini-dialog" ref={dialog} aria-label="Gemini subagents"
+    <dialog className="desk-dialog gemini-dialog" ref={dialog} aria-label={label + ' subagents'}
       onClose={() => setOpen(false)} onKeyDown={event => event.stopPropagation()}>
       <div className="desk-dialog-heading">
-        <div><span className="desk-eyebrow">ANTIGRAVITY CLI</span><h2>Gemini subagents</h2></div>
-        <button className="desk-icon" aria-label="Close Gemini subagents" onClick={() => dialog.current?.close()}><Icon name="close" /></button>
+        <div><span className="desk-eyebrow">{codex ? 'CODEX CLI' : 'ANTIGRAVITY CLI'}</span><h2>{label} subagents</h2></div>
+        <button className="desk-icon" aria-label={`Close ${label} subagents`} onClick={() => dialog.current?.close()}><Icon name="close" /></button>
       </div>
-      <p>Uses your Antigravity quota. The subagent shares this chat’s working folder and receives the task you enter here.</p>
+      <p>Uses your {codex ? 'Codex' : 'Antigravity'} quota. The subagent shares this chat’s working folder and receives the task you enter here. {codex && 'It can edit workspace files and runs without approval prompts.'}</p>
       <code>{session.cwd}</code>
       <form onSubmit={event => { event.preventDefault(); void submit() }}>
-        <label className="desk-field">Gemini model
+        <label className="desk-field">{label} model
           <select required value={model} disabled={!models.length || !!pending} onChange={event => setModel(event.target.value)}>
             <option value="">{models.length ? 'Choose a model and effort' : modelError ? 'Models unavailable' : 'Loading models…'}</option>
             {models.map(id => <option key={id} value={id}>{id}</option>)}

@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { GeminiJobs } from '../gemini-jobs.mjs';
+import { Delegation } from '../delegation.mjs';
 
 test('overlapping Gemini jobs retain their chat, step and result and stop with the parent', async () => {
   const workers = [];
   const parent = { id: 'parent', agent: 'codex', open: true, process: {}, cwd: process.cwd() };
-  const tasks = new GeminiJobs({ start(options) {
+  const tasks = new Delegation('gemini', { start(options) {
     const worker = Promise.withResolvers();
     assert.equal(options.cwd, parent.cwd);
     workers.push(worker);

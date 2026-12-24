@@ -17,7 +17,7 @@ export default function AgentCount({ session, workers }: { session: ChatSession;
       </svg>{count}
     </button>
     {expanded && <ul className="agent-roster" aria-label={label}>
-      {main && <li><strong>{session.agent === 'codex' ? 'Codex' : 'Claude'} · Main agent</strong>Working</li>}
+      {main && <li><strong>{session.agent === 'codex' ? 'Codex' : session.agent === 'antigravity' ? 'Antigravity' : 'Claude'} · Main agent</strong>Working</li>}
       {workers.map(worker => <li key={worker.id}><strong>{worker.name}</strong>{worker.step || 'Working'}</li>)}
     </ul>}
   </>

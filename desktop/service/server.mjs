@@ -5,7 +5,7 @@ import { watch } from 'node:fs';
 import { WebSocketServer, WebSocket } from 'ws';
 import { parse as parseEnv } from 'dotenv';
 import { Sessions } from './sessions.mjs';
-import { GeminiJobs } from './gemini-jobs.mjs';
+import { Delegation } from './delegation.mjs';
 import { Coordinator, COORDINATOR_ENTRY, openChatArguments } from './coordinator.mjs';
 import { Files, serveFile } from './files.mjs';
 import { importFile, dragFiles, moveFile, recyclePath, MAX_FILE_BYTES } from './file-transfers.mjs';
@@ -60,9 +60,12 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
   const integrations = await new IntegrationManager(stateDir).init();
   const mcp = new McpInventory(repo, mcpOptions);
   const sessions = await new Sessions(repo, stateDir).init();
-  const gemini = new GeminiJobs();
+  const gemini = new Delegation('gemini');
+  const codexJobs = new Delegation('codex');
+  const delegates = { gemini, codex: codexJobs };
+  const delegatedAgents = id => [...gemini.agents(id), ...codexJobs.agents(id)];
   sessions.on('session', item => {
-    if (!item.open || ['exited', 'stopped'].includes(item.status)) gemini.stop(item.id);
+    if (!item.open || ['exited', 'stopped'].includes(item.status)) { gemini.stop(item.id); codexJobs.stop(item.id); }
   });
   const transcripts = new ConversationTranscripts();
   const fileInsights = new FileInsights();
@@ -114,7 +117,7 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
   const tasks = new TaskStore(repo);
   // What the voice coordinator learns about a task: never its notes, which may hold bank details.
   const taskSummary = ({ id, title, status, due, project, needsReview, urgency, importance, assignee, error }) => ({ id, title, status, due: due || null, project: project || null, needsReview, urgency: urgency || null, importance: importance || null, assignee: assignee || null, ...(error ? { error } : {}) });
-  const routines = new Routines({ repo, stateDir, sessions, agents: () => inventory(), now: routineOptions.now, changed: () => broadcast('routines-changed', {}) });
+  const routines = new Routines({ repo, stateDir, sessions, agents: routineOptions.agents ?? (() => inventory()), now: routineOptions.now, changed: () => broadcast('routines-changed', {}) });
   const cards = new CardDocuments(workspace);
   const history = query => sessions.list().filter(item => !query || `${item.name} ${item.agent} ${item.cwd} ${item.preview || ''}`.normalize('NFC').toLowerCase().includes(query.normalize('NFC').toLowerCase())).sort((a, b) => Number(b.pinned) - Number(a.pinned) || String(b.updatedAt).localeCompare(String(a.updatedAt)));
   const closeChat = async id => {
@@ -239,10 +242,10 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
   });
   files.origin = await listen(contentServer);
 
-  function authorize(request, geminiParent) {
+  function authorize(request, childRoute) {
     if (request.headers.host !== new URL(origin).host) throw Object.assign(new Error('Unexpected host'), { status: 403 });
     if (request.headers.origin && request.headers.origin !== origin) throw Object.assign(new Error('Unexpected origin'), { status: 403 });
-    const grant = geminiParent && gemini.grants.get(geminiParent);
+    const grant = childRoute && delegates[childRoute[2]].grants.get(childRoute[1]);
     if (grant && equalSecret(request.headers.authorization, `Bearer ${grant}`)) return;
     if (!equalSecret(request.headers.authorization, `Bearer ${token}`)) throw Object.assign(new Error('Open Mr. Mak from its desktop launcher'), { status: 401 });
   }
@@ -256,8 +259,8 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
       const media = /^\/media\/([a-f0-9-]{36})\/([a-zA-Z0-9_-]{43})$/.exec(url.pathname);
       if (media && ['GET', 'HEAD'].includes(request.method)) return await conversationMedia.serve(request, response, media[1], media[2], 'desktop', url.searchParams.get('download') === '1');
       if (url.pathname.startsWith('/api/')) {
-        const childRoute = /^\/api\/sessions\/([^/]+)\/gemini(?:\/([^/]+)\/cancel)?$/.exec(url.pathname);
-        authorize(request, childRoute?.[1]);
+        const childRoute = /^\/api\/sessions\/([^/]+)\/(gemini|codex)(?:\/([^/]+)\/cancel)?$/.exec(url.pathname);
+        authorize(request, childRoute);
         const method = request.method;
         const cardImage = /^\/api\/workspace\/cards\/([^/]+)\/(\d+)\/images$/.exec(url.pathname);
         if (method === 'POST' && cardImage) return json(response, 201, await cards.image(decodeURIComponent(cardImage[1]), Number(cardImage[2]), request, url.searchParams.get('name')));
@@ -391,20 +394,21 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
         if (method === 'GET' && url.pathname === '/api/files/diff') return json(response, 200, await fileInsights.diff(url.searchParams.get('path') || ''));
         if (method === 'GET' && url.pathname === '/api/files/map') return json(response, 200, await folderMap(url.searchParams.get('path') || repo));
         if (childRoute) {
-          const [, id, cancelId] = childRoute;
+          const [, id, target, cancelId] = childRoute;
+          const delegate = delegates[target];
           const parent = sessions.get(id);
-          if (parent.agent !== 'codex') throw new Error('Gemini delegation requires a Codex chat.');
+          if (parent.agent !== delegate.parent) throw new Error('Delegation requires a running ' + delegate.parentLabel + ' chat.');
           if (method === 'GET' && !cancelId) {
-            const models = url.searchParams.get('models') === '1' ? (await gemini.models()).map(item => item.id) : undefined;
-            return json(response, 200, { jobs: gemini.jobs(id), models });
+            const models = url.searchParams.get('models') === '1' ? (await delegate.models()).map(item => item.id) : undefined;
+            return json(response, 200, { jobs: delegate.jobs(id), models });
           }
-          if (method === 'POST') return json(response, 200, cancelId ? gemini.cancel(id, cancelId) : gemini.launch(parent, data));
+          if (method === 'POST') return json(response, 200, cancelId ? delegate.cancel(id, cancelId) : delegate.launch(parent, data));
           throw Object.assign(new Error('Not allowed'), { status: 405 });
         }
         if (method === 'GET' && url.pathname === '/api/working-agents') {
-          const chats = [...sessions.items.values()].filter(item => item.open && (item.process || item.status === 'observing') && ['codex', 'claude'].includes(item.agent));
+          const chats = [...sessions.items.values()].filter(item => item.open && (item.process || item.status === 'observing') && ['codex', 'claude', 'antigravity'].includes(item.agent));
           const entries = await Promise.all(chats.map(async item => [
-            item.id, [...await transcripts.workingAgents(item).catch(() => []), ...gemini.agents(item.id)],
+            item.id, [...await transcripts.workingAgents(item).catch(() => []), ...delegatedAgents(item.id)],
           ]));
           return json(response, 200, Object.fromEntries(entries));
         }
@@ -483,7 +487,7 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
           if (method === 'GET' && action === 'messages') {
             const session = sessions.get(id);
             const value = await conversationMedia.present(await transcripts.read(session), session, 'desktop', grant => `/media/${session.id}/${grant}`);
-            if (session.agent === 'codex') value.agents = [...(value.agents || []), ...gemini.agents(id)];
+            if (['codex', 'antigravity'].includes(session.agent)) value.agents = [...(value.agents || []), ...delegatedAgents(id)];
             // Mr. Mak answers Claude Code's cache warning itself while it applies a footer model change.
             return json(response, 200, { ...value, prompt: session.process && !switchingModel(id) ? await readPrompt(sessions, id) : null });
           }
@@ -602,6 +606,7 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
     } catch (error) { if (!response.headersSent) json(response, error.status || 400, { error: publicError(error) }); }
   });
   const origin = await listen(server);
+  sessions.codexEnvironment = id => codexJobs.environment(id, origin);
   sessions.geminiEnvironment = id => gemini.environment(id, origin);
   files.uiOrigin = origin;
   mobile = await new MobileGateway({ ...mobileOptions, transcripts, readAloud, dictation, chooseDictation, repo, uiDir, stateDir, sessions, attachments, closeChat, tasks, settings: () => settings, changed: state => broadcast('mobile-state', { mobile: state }) }).init();
@@ -650,11 +655,11 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
   if (routineOptions.start !== false) routines.start();
   const restoreTimer = restoreSessions ? setTimeout(() => sessions.restore().catch(error => sessions.emit('service-error', error)), 100) : null;
   return {
-    origin, contentOrigin: files.origin, token, capture, sessions, gemini, coordinator, quick, workspace, cards, files, projects, knowledge, integrations, mobile,
+    origin, contentOrigin: files.origin, token, capture, sessions, gemini, codexJobs, coordinator, quick, workspace, cards, files, projects, knowledge, integrations, mobile,
     urls: { workspace: `${origin}/?desktop=1&surface=workspace&token=${token}`, chats: `${origin}/?desktop=1&surface=chats&token=${token}` },
       nativeMessage: event => capture.receive(event) || nativeSettings.receive(event),
       async close() {
-        if (closing) return; closing = true; gemini.close(); mcp.close(); nativeSettings.close(); capture.close(); reviews.close(); await files.writes.catch(() => {});
+        if (closing) return; closing = true; gemini.close(); codexJobs.close(); mcp.close(); nativeSettings.close(); capture.close(); reviews.close(); await files.writes.catch(() => {});
       watcher?.close(); (await taskWatcher)?.close(); await tasks.writes.catch(() => {}); routines.close(); (await routineWatcher)?.close(); await routines.writes.catch(() => {}); clearTimeout(restoreTimer); clearTimeout(runtimeTimer); coordinator.close(); clearTimeout(settingsTimer); await saveSettings(); await transcriptSave; await quick.saves; await workspace.writes;
       dictation.close(); await mobile.close();
       for (const ws of wss.clients) ws.terminate();
