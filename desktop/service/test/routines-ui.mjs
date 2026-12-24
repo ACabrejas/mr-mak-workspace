@@ -21,7 +21,7 @@ const state = async () => JSON.parse(await readFile(path.join(repo, '.mrmak/rout
 
 let service, browser;
 try {
-  service = await createService({ repo, uiDir: path.join(root, 'dist'), mcpOptions: { home: repo, env: {} }, routineOptions: { start: false } });
+  service = await createService({ repo, uiDir: path.join(root, 'dist'), mcpOptions: { home: repo, env: {} }, routineOptions: { start: false, agents: () => [{ id: 'claude', available: true }] } });
   const launched = [];
   service.sessions.launch = async (session, _resume, _watch, first) => {
     launched.push({ session, first });

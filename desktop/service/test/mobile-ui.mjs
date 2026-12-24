@@ -77,7 +77,7 @@ service.mobile.transcripts.read = async session => ({ supported: true, activity:
 let browser, qrSource, diagnosticPhone;
 const reportResponses = [];
 try {
-  browser = await launchBrowser({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
+  browser = await launchBrowser({ args: [...(process.platform === 'win32' ? ['--disable-gpu'] : []), '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
   const recordingPage = await browser.newPage();
   const recorded = await recordingPage.evaluate(async () => {
     const canvas = document.createElement('canvas'); canvas.width = 160; canvas.height = 90;
@@ -86,7 +86,8 @@ try {
     const recorder = new MediaRecorder(stream, { mimeType }), parts = [];
     const finished = new Promise(resolve => { recorder.ondataavailable = event => parts.push(event.data); recorder.onstop = async () => resolve(Array.from(new Uint8Array(await new Blob(parts).arrayBuffer()))); });
     recorder.start();
-    const draw = setInterval(() => { ctx.fillStyle = Date.now() % 2 ? 'blue' : 'green'; ctx.fillRect(0,0,160,90); }, 30);
+    // Flush the canvas so headless Edge records frames even without a visible surface.
+    const draw = setInterval(() => { ctx.fillStyle = Date.now() % 2 ? 'blue' : 'green'; ctx.fillRect(0,0,160,90); ctx.getImageData(0,0,1,1); }, 30);
     await new Promise(resolve => setTimeout(resolve, 800)); recorder.stop(); clearInterval(draw);
     const bytes = await finished; stream.getTracks().forEach(track => track.stop()); return { bytes, name: mimeType.startsWith('video/mp4') ? 'recording.mp4' : 'recording.webm' };
   });
