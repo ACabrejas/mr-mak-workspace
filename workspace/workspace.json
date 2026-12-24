@@ -1,6 +1,147 @@
 {
   "entities": [
     {
+      "id": "rl-for-tsc",
+      "title": "RL for Traffic Signal Control",
+      "description": "Explore junctions, signal control, rewards, trained policies and recorded experience. Includes the software manual and local study results.",
+      "type": "group",
+      "category": "research",
+      "created": "2026-12-23",
+      "updated": "2026-12-24",
+      "folder": "2026-12-23_rl-for-tsc",
+      "cover": "media/single-cross.png",
+      "steps": [
+        {
+          "name": "Project overview",
+          "path": "overview.html"
+        },
+        {
+          "name": "Start here",
+          "path": "start.md"
+        },
+        {
+          "name": "First run",
+          "path": "first-run.md"
+        },
+        {
+          "name": "Walkthrough",
+          "path": "story.card.json",
+          "viewer": "card"
+        },
+        {
+          "name": "Network gallery",
+          "path": "networks.html"
+        },
+        {
+          "name": "SUMO networks",
+          "path": "layouts.md"
+        },
+        {
+          "name": "Traffic",
+          "path": "pedestrians.md"
+        },
+        {
+          "name": "Signal control",
+          "path": "experiment.md"
+        },
+        {
+          "name": "Reward lab",
+          "path": "laboratory.html"
+        },
+        {
+          "name": "Rewards",
+          "path": "rewards.md"
+        },
+        {
+          "name": "Learning lab",
+          "path": "learning.html"
+        },
+        {
+          "name": "Experiments",
+          "path": "agents.md"
+        },
+        {
+          "name": "Playback",
+          "path": "playback.md"
+        },
+        {
+          "name": "Explorer",
+          "path": "explore.html"
+        },
+        {
+          "name": "Diagnostics",
+          "path": "diagnostics.html"
+        },
+        {
+          "name": "Read results",
+          "path": "compare.md"
+        },
+        {
+          "name": "Record data",
+          "path": "collection.md"
+        },
+        {
+          "name": "Data lab",
+          "path": "data.html"
+        },
+        {
+          "name": "Offline analysis",
+          "path": "offline.md"
+        },
+        {
+          "name": "Branch lab",
+          "path": "branches.html"
+        },
+        {
+          "name": "Replay",
+          "path": "reconstruction.md"
+        },
+        {
+          "name": "Resources",
+          "path": "performance.md"
+        },
+        {
+          "name": "Workers",
+          "path": "sweeps.md"
+        },
+        {
+          "name": "Cloud training",
+          "path": "cloud.md"
+        },
+        {
+          "name": "Examples",
+          "path": "corridors.md"
+        },
+        {
+          "name": "Integrations",
+          "path": "simulators.md"
+        },
+        {
+          "name": "Studies A to C",
+          "path": "studies.md"
+        },
+        {
+          "name": "Future experiments",
+          "path": "future-experiments.md"
+        },
+        {
+          "name": "Release & backlog",
+          "path": "README.md"
+        },
+        {
+          "name": "Decisions",
+          "path": "decisions.md"
+        },
+        {
+          "name": "Changes",
+          "path": "whats-new.md"
+        }
+      ],
+      "status": "active",
+      "pinned": true,
+      "defaultStep": 0
+    },
+    {
       "id": "my-dream-game",
       "title": "My Dream Game",
       "description": "Mr. Mak 64: a small Sky Islands adventure, with character studies, world layouts and a development board.",

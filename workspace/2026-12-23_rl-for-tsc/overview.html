@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en" data-mak-report="document"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MLforFlowOptimisation</title><link rel="stylesheet" href="../_shared/report.css"><script defer src="../_shared/report.js"></script>
+<style>
+*{box-sizing:border-box}.container{max-width:1150px;margin:auto;overflow-wrap:anywhere}
+.kicker,.label{color:var(--mak-accent);text-transform:uppercase;font:700 12px var(--mak-font);letter-spacing:.14em}
+main h1{font-size:clamp(28px,4vw,46px);letter-spacing:-.035em;line-height:1.15;margin:12px 0}
+h2,h3{line-height:1.28}main p{max-width:82ch}main .intro{font-size:17px}
+.block,article,details{padding:clamp(14px,2vw,25px);background:var(--mak-surface);border:1px solid var(--mak-border);border-radius:16px;margin:16px 0;min-width:0}
+.grid,.row{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,286px),1fr))}.row{grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));align-items:end}
+.grid>*{min-width:0}.grid article{margin:0}.row>*{min-width:0}
+button,select,input{border:1px solid var(--mak-border);border-radius:9px;padding:9px;color:inherit;background:var(--mak-surface);font:inherit;max-width:100%;min-height:40px;accent-color:var(--mak-accent)}
+button,select,summary{cursor:pointer}select,input{width:100%;display:block;margin-top:5px}
+button:hover,button[aria-pressed=true]{border-color:var(--mak-accent);color:var(--mak-accent)}
+label,small{font-size:14px}output,strong,b{font-variant-numeric:tabular-nums}output{font-weight:700}
+video,img{width:100%;height:auto;border-radius:10px;display:block}pre{white-space:pre-wrap;word-break:break-word} .bar{height:11px;border-radius:8px;background:#39b6a4;margin:5px 0 14px}
+h2:first-child,h3:first-child{margin-top:0}.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.rule{display:block;border-left:3px solid var(--mak-accent);padding-left:16px;margin:1.3em 0}.stat{font-size:30px;line-height:1.2;display:block}
+
+</style></head>
+<body><main class="container"><div class="kicker">Project guide · traffic signal control</div><h1>MLforFlowOptimisation</h1><p class="intro">A controller sees a queue and asks to change the lights. The signal clock decides when the change can begin. SUMO moves the traffic and the next observation tells us what changed. Follow one request below or open the Network gallery to inspect the junctions.</p>
+<article><h2>Three ways to serve a queue</h2><video controls playsinline preload="none" aria-label="Three ways to serve a queue" poster="media/comparison.png" src="media/comparison.mp4"></video><p>The fixed cycle, longest queue rule and PPO controller see the same scheduled traffic on the eight-stage junction. PPO uses the episode 1,500 checkpoint and a linear queue reward. The three traces share a scale and count stopped vehicles on all incoming lanes, including those outside the picture.</p><small>Silent · 77 seconds · 4× simulated time · 300–600 s · traffic seed 400007 · interpolated positions · <a download href="media/comparison.mp4">Save MP4</a></small></article>
+<section class="block"><h2>Follow a decision</h2><div class="tabs" id="pipeline"></div><div id="explain"></div></section>
+<div class="grid">
+<article><span class="label">01 · Get started</span><h3>New to traffic control?</h3><p>Use First run for installation and a four-episode example. In the Network gallery, choose the eight-stage junction and highlight which turns run together. Signal control explains amber and clearance.</p></article>
+<article><span class="label">02 · Choose an objective</span><h3>Which queue would you serve?</h3><p>Try the Reward lab. Keep the vehicle count fixed and change how the vehicles are distributed between lanes. Inspect any of the 82 entries, including the 16 weight presets.</p></article>
+<article><span class="label">03 · Train and inspect</span><h3>What did the learner do?</h3><p>Learning lab introduces the 13 online methods, five offline learners and one evaluation method. Diagnostics shows update records from short software fixtures. Explorer contains the original training histories and paired evaluations.</p></article>
+<article><span class="label">04 · Reuse experience</span><h3>Where is another simulation worthwhile?</h3><p>Data lab compares coverage under different sensors and estimates collection costs. In Branch lab, select a decision and see the consequence of each alternative request.</p></article></div>
+<section class="block"><h2>Software manual and research</h2><p><a href="media/manual.pdf" download>Reference manual · PDF</a> &nbsp; <a href="media/study-A.pdf" download>A · Rewards</a> &nbsp; <a href="media/study-B.pdf" download>B · Timing</a> &nbsp; <a href="media/study-C.pdf" download>C · Offline data</a> &nbsp; <a href="media/study-assessment.pdf" download>Parameter assessment</a></p><p>The reference manual has installation instructions, equations, API details, experiments and troubleshooting. Open <code>dist/MLforFlowOptimisation-manual.pdf</code> in the development checkout. The offline HTML edition is in the guide ZIP in the same directory.</p><p>Studies A to C covers the evidence from 27 trained policies. The more recent software checks use short exercises to test interfaces. Keep the two sets of records separate when drawing conclusions. Release &amp; backlog lists the tested configurations and remaining limits.</p></section>
+</main><script>
+const $=id=>document.getElementById(id),show=(id,v)=>$(id).textContent=v;
+const stages=[
+['1 · Demand','When is a vehicle due?','The traffic seed and demand profile set the arrival schedule. Each vehicle must find room to enter. Matching schedules across controllers keeps the intended demand fixed, even if actual insertion differs.','demand.py → junctions.py'],
+['2 · SUMO','Where is the traffic?','The simulator tracks vehicles, pedestrians, routes and signals. The environment exposes selected measurements. Matching the queues alone leaves positions, speeds and future arrivals unresolved.','simulators/sumo.py → junction_env.py'],
+['3 · Observation','What can the controller see?','A typical protected-cross observation contains fourteen lane counts plus signal clock and time features. Rewards can use further measurements. Those measurements only reach the controller if the observation exposes them.','observations.py → policy'],
+['4 · Action','Which stage is requested?','The controller asks to serve a compatible group of movements. A queue rule, an actuated programme and a trained policy can produce different requests from the same observation.','experiments/policies.py → stages.py'],
+['5 · Signal','When can the signal change?','The clock advances every second. A held request can become feasible during a decision interval. The recorder keeps the requested stage and the executed signal sequence separately.','stages.py → simulator'],
+['6 · Score','How was the outcome judged?','The reward formula combines measured quantities. A learner uses rewards and successor observations to update its policy. A fixed evaluation policy makes no updates.','measurements.py → reward_catalog.py'],
+['7 · Evidence','What can be studied later?','The run stores checkpoint records and outcomes. Optional episode blocks preserve decisions for offline work. Reconstruct selected trajectories from verified simulator replay before changing an action.','dataset.py → offline.py → counterfactual.py']];
+stages.forEach(([name,title,body,files],i)=>{const btn=document.createElement('button');btn.textContent=name;
+btn.onclick=()=>{for(const x of $('pipeline').children)x.setAttribute('aria-pressed',String(x===btn));$('explain').innerHTML='<h3>'+title+'</h3><p>'+body+'</p><code>'+files+'</code>'};
+$('pipeline').append(btn);if(!i)btn.click()})
+</script></body></html>

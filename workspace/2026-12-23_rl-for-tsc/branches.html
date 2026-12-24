@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en" data-mak-report="document">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What would another request have changed?</title>
+<link rel="stylesheet" href="../_shared/report.css">
+<script defer src="../_shared/report.js"></script>
+<style>
+*{box-sizing:border-box;min-width:0}p{max-width:83ch;margin:10px 0 18px}
+.strap{color:var(--mak-accent);font-size:.8rem;font-weight:650;letter-spacing:.09em;text-transform:uppercase;margin-bottom:10px}
+small,.note,figcaption{font-size:.9rem;color:var(--mak-muted);line-height:1.65}
+.controls,.films,.grid,.numbers{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.controls{grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));margin:14px 0 18px}
+.grid{grid-template-columns:1.15fr 1fr;align-items:center;gap:24px}
+.numbers{grid-template-columns:repeat(3,minmax(0,1fr));margin:16px 0}
+.numbers div{border-left:2px solid var(--mak-accent);padding-left:12px;line-height:1.4}
+.numbers b{display:block;font-weight:600;font-variant-numeric:tabular-nums;font-size:clamp(1.2rem,3vw,1.85rem)}
+.numbers small{display:block}
+label{font-size:.9rem;font-weight:600;display:block}
+select,button{display:block;min-height:44px;border-radius:8px;font:inherit;color:var(--mak-text);background:var(--mak-bg);border:1px solid var(--mak-border);cursor:pointer;padding:7px 10px}
+select{width:100%;font-size:1rem;margin-top:4px}
+button[aria-pressed=true],button:hover{border-color:var(--mak-accent);color:var(--mak-accent);background:color-mix(in srgb,var(--mak-accent) 8%,var(--mak-surface))}
+section{padding:clamp(14px,2vw,26px);border:1px solid var(--mak-border);margin:18px 0}
+figure{padding:0;margin:0;overflow:hidden}figcaption{padding:15px 18px}figcaption a{margin-left:7px}
+video,img{display:block;width:100%;border-radius:10px}
+video{background:#0a1924;aspect-ratio:16/9}figure{background:var(--mak-surface);border:1px solid var(--mak-border);border-radius:12px}
+.buttons{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0 14px}
+.buttons button{min-width:44px;flex:1;max-width:78px}
+.dataLine{display:grid;grid-template-columns:5em 1fr minmax(3em,auto);gap:14px;align-items:center;font-variant-numeric:tabular-nums}
+.track{height:14px;background:var(--mak-border);border-radius:5px;position:relative}.track i{position:absolute;left:0;display:block;border-radius:4px;background:var(--mak-accent);height:100%}
+.numeric{font-variant-numeric:tabular-nums}
+.gain{width:100%;display:grid;grid-template-columns:1.6rem 1fr 4.8rem;align-items:center;gap:8px;padding:6px 10px;margin:5px 0;font-variant-numeric:tabular-nums}.gain .track:before{content:"";position:absolute;left:50%;background:var(--mak-muted);height:24px;top:-5px;width:1px}
+.gain span:last-child{text-align:right}
+.gain i.negative{background:var(--mak-muted)}
+.bands{display:flex;gap:6px;align-items:end;min-height:205px;padding:8px 0}
+.bands button{padding:5px 1px;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:.85rem;gap:7px}
+.bands i{background:var(--mak-accent);display:block;width:70%;border-radius:4px 4px 1px 1px}
+.bands .num{font-size:.8rem}
+#definition,#outcome{min-height:5.5em}#turns{font-size:.94rem}
+#legend{margin-top:12px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+@media(max-width:820px){.grid,.films{grid-template-columns:1fr;gap:18px}}
+@media(max-width:540px){.controls{gap:8px}.numbers{gap:6px}.numbers div{padding-left:7px}.numbers small{font-size:.79rem}.bands{gap:2px}.bands .num{font-size:.68rem}.bands button{padding:4px 0}.dataLine{gap:8px}.numbers b{font-size:1.1rem}}
+</style>
+</head>
+<body><main class="container">
+<div class="strap">Study C · Verified SUMO replay</div>
+<h1>What would another request have changed?</h1>
+<p>A queue of ten vehicles may have an empty road behind it or a platoon about to arrive. To try a different stage we rebuilt the <strong>simulator trajectory</strong> from the start. The recorded lane counts alone would miss the positions, speeds and approaching traffic.</p>
+<figure><video controls muted playsinline preload="none" aria-label="Change one request" poster="media/branches.png" src="media/branches.mp4"></video>
+    <figcaption><strong>Change one request</strong> · 68 s · 1× <a download href="media/branches.mp4">Save MP4</a><br>The views share the first 36 s of playback. At 0:36 (simulation second 582), the white line marks a fork. Change the first 3 s request and replay the recorded requests for the remaining 27 s. Compare the accumulated vehicle-seconds in queue.</figcaption></figure>
+<p>Watch the centre panel at 582 s. The three trajectories share the same 33 halted vehicles at that decision. A change from request 1 to 0 for three seconds reduces the next 30 seconds of queueing from 977 to 612 vehicle-seconds. Choosing stage 3 instead raises it to 998. After that first decision, each panel follows the original commands.</p>
+
+<h2>Inspect any of the 18 forks</h2>
+<p>A <strong>fork</strong> is one recorded decision with several simulated continuations. Choose a controller, a traffic seed and one of the two decisions selected from that episode. Each row shows the queue cost saved relative to the controller’s request. Bars pointing right saved time. Bars pointing left incurred more queueing. The outlined row is the selected request. The scale changes with each fork.</p>
+<section>
+<div class="controls">
+<label>Original controller<select id="policy"><option value="fixed">Fixed cycle</option><option value="queue">Longest queue</option><option value="random">Random request</option></select></label>
+<label>Traffic seed<select id="seed"><option>510005</option><option>510006</option><option>510007</option></select></label>
+<label>Decision sample<select id="sample"><option value="high_queue">Upper quartile</option><option value="uniform">Uniform</option></select></label>
+</div>
+<div class="numbers" id="stats"></div>
+<div class="grid">
+<div><strong>Stage request · vehicle-seconds saved</strong><div id="choices" role="group" aria-label="Select a stage request"></div>
+<small id="scale"></small></div>
+<div>
+<div class="strap" id="reference"></div>
+<p id="state"></p>
+<div id="outcome" aria-live="polite"></div>
+<p class="note" id="method"></p>
+<button id="useSource">Show recorded request</button>
+</div>
+</div>
+</section>
+<p>We count one vehicle-second for each halted vehicle at each one-second observation on the incoming lanes. Ten vehicles waiting for ten seconds accumulate 100 vehicle-seconds. A positive saving compares the chosen request with the recorded one. Two requests can have the same cumulative cost and still serve different vehicles.</p>
+
+<h2>Where did the first request matter most?</h2>
+<p>Within each episode, one draw was uniform among eligible decisions. The second came from a different decision at or above the 75th percentile of eligible queues in that episode. In <strong>eight of the nine pairs</strong> the range of costs across the eight choices was larger at the high-queue draw.</p>
+<section>
+<div class="numbers" id="aggregate"></div>
+<p class="note">Each row compares the same controller and demand realisation. The circle marks the uniform draw. The diamond marks the high-queue draw. Select a row to inspect its high-queue decision above.</p>
+<div id="pairs"></div>
+<small id="rangeScale"></small>
+</section>
+<p>These draws cover only nine source episodes. The uniform draw can also lie in the upper quartile. Differences in green age, demand and previous service can affect the range. Choosing the best of eight requests after the event gives a hindsight calculation. Estimating a policy’s return would require specifying how it responds to later observations.</p>
+<h2>How to repeat a fork</h2>
+<ol>
+<li>Choose a decision after minimum green, outside clearance, with at least 30 seconds of simulation left.</li>
+<li>Recreate the original network and demand using the recorded configuration, seed, SUMO version and platform. Replay every request before the fork and check the resulting microscopic trace.</li>
+<li>Try each of the eight feasible requests from that verified prefix. Follow the recorded requests for the remaining 27 seconds. Check that the original request reproduces its source trace.</li>
+<li>Compare outcomes over the same 30 seconds. Keep each branch in the same dataset partition as its source.</li>
+</ol>
+<p>All 18 same-request checks matched. Replaying the prefixes took 56,496 simulated seconds and the 144 continuations took 4,320. The prefix accounted for about 93% of the extra simulation time. This cost favours selective branching, especially late in long episodes.</p>
+<p>Verification here applies to the vehicle-only <code>protected_cross</code> network with 3 s requests, the queue sum reward and Windows libsumo 1.29.0. Native snapshot restoration diverged in a separate congested fixture. Use the reconstruction checks before transferring this method to another configuration.</p>
+<p class="note">Values are from <code>runs/studies/diversity/branch_forks.csv</code> and <code>branch_actions.csv</code>. The video uses <code>replay_fixed_510005.json</code>. The archived files are local. The study driver is <code>examples/studies/diversity.py</code>. These controls read the stored comparisons without launching SUMO.</p>
+
+</main>
+<script>
+"use strict";
+const data={"forks":[{"controller":"fixed","sampling":"uniform","gains":[150.0,18.0,63.0,0.0,153.0,6.0,60.0,5.0],"changes":[true,true,true,false,true,true,true,true],"seed":510005,"time_s":195,"queue":8,"queue_threshold":26,"stage":3,"green_age_s":15,"source_action":3},{"controller":"fixed","sampling":"high_queue","gains":[365.0,0.0,159.0,-21.0,339.0,-21.0,172.0,0.0],"changes":[true,false,true,true,true,true,true,true],"seed":510005,"time_s":582,"queue":33,"queue_threshold":26,"stage":1,"green_age_s":12,"source_action":1},{"controller":"queue","sampling":"uniform","gains":[0.0,-34.0,-12.0,-34.0,-11.0,-34.0,-14.0,-34.0],"changes":[false,false,true,false,false,false,false,false],"seed":510005,"time_s":207,"queue":2,"queue_threshold":8,"stage":2,"green_age_s":6,"source_action":0},{"controller":"queue","sampling":"high_queue","gains":[0.0,-55.0,-217.0,-190.0,-97.0,-192.0,-126.0,-222.0],"changes":[false,true,false,false,false,false,false,false],"seed":510005,"time_s":609,"queue":11,"queue_threshold":8,"stage":1,"green_age_s":6,"source_action":0},{"controller":"random","sampling":"uniform","gains":[28.0,-44.0,-145.0,-66.0,-46.0,-44.0,0.0,-66.0],"changes":[false,false,true,false,false,false,false,false],"seed":510005,"time_s":243,"queue":9,"queue_threshold":72,"stage":2,"green_age_s":6,"source_action":6},{"controller":"random","sampling":"high_queue","gains":[964.0,19.0,-18.0,-45.0,445.0,26.0,486.0,0.0],"changes":[true,true,true,true,true,true,true,false],"seed":510005,"time_s":738,"queue":80,"queue_threshold":72,"stage":7,"green_age_s":6,"source_action":7},{"controller":"fixed","sampling":"uniform","gains":[179.0,47.0,68.0,0.0,139.0,0.0,108.0,23.0],"changes":[true,true,true,false,true,true,true,true],"seed":510006,"time_s":426,"queue":8,"queue_threshold":22,"stage":3,"green_age_s":6,"source_action":3},{"controller":"fixed","sampling":"high_queue","gains":[301.0,0.0,18.0,-31.0,190.0,-31.0,127.0,-55.0],"changes":[true,false,true,true,true,true,true,true],"seed":510006,"time_s":231,"queue":22,"queue_threshold":22,"stage":1,"green_age_s":21,"source_action":1},{"controller":"queue","sampling":"uniform","gains":[0.0,-13.0,-247.0,-276.0,-166.0,-276.0,-118.0,-323.0],"changes":[false,true,false,false,false,false,false,false],"seed":510006,"time_s":531,"queue":15,"queue_threshold":6,"stage":1,"green_age_s":6,"source_action":0},{"controller":"queue","sampling":"high_queue","gains":[-46.0,-19.0,-105.0,-168.0,0.0,-168.0,-127.0,-192.0],"changes":[false,true,false,false,false,false,false,false],"seed":510006,"time_s":216,"queue":6,"queue_threshold":6,"stage":1,"green_age_s":6,"source_action":4},{"controller":"random","sampling":"uniform","gains":[118.0,-325.0,-217.0,-391.0,79.0,-350.0,0.0,-372.0],"changes":[false,false,false,false,true,false,false,false],"seed":510006,"time_s":522,"queue":19,"queue_threshold":42,"stage":4,"green_age_s":6,"source_action":6},{"controller":"random","sampling":"high_queue","gains":[295.0,-247.0,-166.0,-404.0,0.0,-294.0,3.0,-247.0],"changes":[false,false,false,true,false,false,false,false],"seed":510006,"time_s":444,"queue":44,"queue_threshold":42,"stage":3,"green_age_s":6,"source_action":4},{"controller":"fixed","sampling":"uniform","gains":[-28.0,-44.0,0.0,-44.0,-28.0,-44.0,-44.0,-44.0],"changes":[true,true,false,true,true,true,true,true],"seed":510007,"time_s":9,"queue":0,"queue_threshold":25,"stage":2,"green_age_s":9,"source_action":2},{"controller":"fixed","sampling":"high_queue","gains":[385.0,-102.0,0.0,-150.0,116.0,-151.0,64.0,-101.0],"changes":[true,true,false,true,true,true,true,true],"seed":510007,"time_s":615,"queue":41,"queue_threshold":25,"stage":2,"green_age_s":15,"source_action":2},{"controller":"queue","sampling":"uniform","gains":[-14.0,-14.0,0.0,-14.0,-14.0,-14.0,-14.0,-14.0],"changes":[true,true,false,true,true,true,true,true],"seed":510007,"time_s":6,"queue":0,"queue_threshold":8,"stage":2,"green_age_s":6,"source_action":2},{"controller":"queue","sampling":"high_queue","gains":[38.0,-120.0,-134.0,-137.0,0.0,-157.0,6.0,-23.0],"changes":[false,false,false,false,false,false,true,false],"seed":510007,"time_s":624,"queue":11,"queue_threshold":8,"stage":6,"green_age_s":6,"source_action":4},{"controller":"random","sampling":"uniform","gains":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"changes":[false,false,true,false,false,false,false,false],"seed":510007,"time_s":6,"queue":0,"queue_threshold":29,"stage":2,"green_age_s":6,"source_action":3},{"controller":"random","sampling":"high_queue","gains":[93.0,0.0,-144.0,-100.0,96.0,-124.0,-204.0,38.0],"changes":[false,false,false,false,false,false,true,false],"seed":510007,"time_s":858,"queue":30,"queue_threshold":29,"stage":6,"green_age_s":6,"source_action":1}],"stages":[{"name":"N–S through and right","state":"GGGrrrrGGGrrrr"},{"name":"E–W through and right","state":"rrrrGGrrrrrGGr"},{"name":"N–S protected left","state":"rrrGrrrrrrGrrr"},{"name":"E–W protected left","state":"rrrrrrGrrrrrrG"},{"name":"N split","state":"GGGGrrrrrrrrrr"},{"name":"E split","state":"rrrrGGGrrrrrrr"},{"name":"S split","state":"rrrrrrrGGGGrrr"},{"name":"W split","state":"rrrrrrrrrrrGGG"}]};
+const $=id=>document.getElementById(id);
+const format=n=>Number(n.toFixed(1)).toLocaleString('en-GB');
+const words=n=>n.replaceAll('_',' ').replace(/^./,s=>s.toUpperCase());
+const options=(sel,entries)=>{sel.replaceChildren(...entries.map(([k,v])=>new Option(v,k)));};
+const range=f=>Math.max(...f.gains)-Math.min(...f.gains);
+const stat=rows=>rows.map(([value,unit])=>'<div><b>'+value+'</b><small>'+unit+'</small></div>').join('');
+const signed=n=>(n>0?'+':n<0?'−':'')+format(Math.abs(n));
+function explore() {
+ const f=data.forks.find(d=>d.controller===$('policy').value&&d.seed===+$('seed').value&&d.sampling===$('sample').value);
+ const span=Math.max(1,...f.gains.map(Math.abs));
+ $('stats').innerHTML=stat([[f.time_s+' s','fork time'],[f.queue,'vehicles queued'],[format(range(f)),'cost range (veh·s)']]);
+ $('state').textContent='Stage '+f.stage+' has been green for '+f.green_age_s+' s. The controller requested stage '+f.source_action+' ('+data.stages[f.source_action].name+'). The upper quartile begins at '+f.queue_threshold+' queued vehicles in this episode.';
+ $('scale').textContent='Scale from −'+format(span)+' to +'+format(span)+' vehicle-seconds. The centre line is zero.';
+ function show(i){
+  const n=f.gains[i];
+  [...$('choices').children].forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
+  $('reference').textContent='Request '+i+' · '+data.stages[i].name;
+  $('outcome').innerHTML='<strong>'+signed(n)+' vehicle-seconds</strong><br>'+(i===f.source_action?'The replay with this original request matched the recorded trace.':(n===0?'The cumulative cost matched the original total.':('Over 30 s, this choice '+(n>0?'saved ':'added ')+format(Math.abs(n))+' vehicle-seconds of queueing.'))+' '+(f.changes[i]?'The signal display changed during the first three seconds.':'The first three seconds showed the same signal.'));
+  $('method').textContent='The best observed saving was '+format(Math.max(...f.gains))+' vehicle-seconds. All eight requests were feasible at this decision.';
+ }
+ $('choices').replaceChildren(...f.gains.map((n,i)=>{
+  const b=document.createElement('button');b.className='gain';
+  b.setAttribute('aria-label','Stage '+i+', '+data.stages[i].name+', '+signed(n)+' vehicle-seconds saved');
+  b.innerHTML='<strong>'+i+'</strong><span class="track"><i class="'+(n<0?'negative':'')+'" style="width:'+50*Math.abs(n)/span+'%;left:'+(n>=0?50:50+50*n/span)+'%"></i></span><span>'+signed(n)+'</span>';
+  b.onclick=()=>show(i);return b;
+ }));
+ $('useSource').onclick=()=>show(f.source_action);
+ show(f.gains.indexOf(Math.max(...f.gains)));
+}
+const uniform=data.forks.filter(f=>f.sampling==='uniform');
+const rows=uniform.map(a=>[a,data.forks.find(b=>b.sampling==='high_queue'&&b.seed===a.seed&&b.controller===a.controller)]);
+const peak=Math.max(...data.forks.map(range));
+$('rangeScale').textContent='Cost range from 0 to '+format(peak)+' vehicle-seconds, on the same scale for all nine episodes.';
+const average=i=>rows.reduce((s,r)=>s+range(r[i]),0)/rows.length;
+$('aggregate').innerHTML=stat([[format(average(0)),'mean uniform range (veh·s)'],[format(average(1)),'mean upper-quartile range (veh·s)'],[format(average(1)-average(0)),'difference (veh·s)']]);
+$('pairs').replaceChildren(...rows.map(([a,b])=>{
+ const button=document.createElement('button');
+ const x=range(a)/peak*96+2,y=range(b)/peak*96+2;
+ button.style.cssText='width:100%;margin:6px 0;padding:10px 12px;text-align:left;font-size:.94rem';
+ const group=a.controller==='queue'?'Longest queue':words(a.controller);
+ button.innerHTML='<span style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap"><span>'+group+' · '+a.seed+'</span><span class="numeric">● '+format(range(a))+' &nbsp; ◆ '+format(range(b))+'</span></span><span class="track" style="display:block;height:2px;margin:14px 0 9px"><i style="left:'+Math.min(x,y)+'%;width:'+Math.abs(x-y)+'%"></i><i style="background:var(--mak-text);left:calc('+x+'% - 5px);width:10px;height:10px;border-radius:100%;top:-4px"></i><i style="left:calc('+y+'% - 5px);width:10px;height:10px;transform:rotate(45deg);border-radius:0;top:-4px"></i></span>';
+ button.onclick=()=>{$('policy').value=a.controller;$('seed').value=a.seed;$('sample').value='high_queue';explore();$('policy').focus();$('policy').closest('section').scrollIntoView({block:'start'});};
+ return button;
+}));
+for(const id of ['policy','seed','sample']) $(id).onchange=explore;
+explore();
+
+</script>
+</body></html>
