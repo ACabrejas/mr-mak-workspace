@@ -272,6 +272,22 @@ desktop app adds managed terminals, local file operations and voice.
 See [getting started](docs/getting-started.md) for the complete setup and
 [architecture](desktop/README.md) for the source layout.
 
+## Private Windows checks and builds
+
+After installing dependencies with `npm ci`, run `npm run check:windows` locally.
+You can also use `node scripts/check-windows.mjs`. It checks TypeScript and runs
+focused chat and agent tests with two workers and a 90-second limit per stage.
+Use `npm test` for the full service suite when needed.
+
+Pushes, pull requests and tags do not run the build. For a hosted installer,
+choose **Actions → Manual Windows build → Run workflow** on GitHub and select
+the branch to build. This uses hosted minutes. The job stops after 30 minutes
+and a new request cancels any older build. Download the private artifact within
+three days. The workflow creates no tags or releases.
+
+To share one focused commit for review, use `git format-patch -1 <commit> -o .cache/share`
+and inspect the resulting patch for personal content before sending it.
+
 ## What is inside
 
 | Example | What it demonstrates |

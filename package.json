@@ -9,6 +9,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint src",
+    "check:windows": "node scripts/check-windows.mjs",
     "preview": "vite preview",
     "desktop:service": "node desktop/service/main.mjs",
     "desktop:prepare": "node desktop/prepare.mjs",
