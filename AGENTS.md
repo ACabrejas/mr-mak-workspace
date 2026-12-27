@@ -34,6 +34,19 @@ working. Ask for missing personal preferences; do not invent a biography.
 - Before committing or publishing, review the selected files for personal data,
   credentials, unintended media and unrelated changes.
 
+## Private Windows project and GitHub Actions
+
+- This is a private, single-user Windows project. Prefer local verification
+  with `npm run check:windows` and focused tests for the changed code.
+- Keep hosted builds manual (`workflow_dispatch` only), Windows-only by
+  default, with finite timeouts. Never enable builds on pushes or pull requests.
+  Build for Linux or macOS only at the owner's explicit request.
+- Skip uploads by default. Only upload a temporary artifact for a concrete
+  purpose and set `retention-days: 1` on every such upload.
+- Never incur additional expenditure without explicit owner approval.
+- After significant workflow changes, check GitHub Actions artifact and cache
+  storage, recent runs and compute usage. Report any gaps in billing visibility.
+
 ## First setup
 
 Follow `docs/getting-started.md`. Check the machine and the user's chosen route

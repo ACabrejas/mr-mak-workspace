@@ -279,11 +279,12 @@ You can also use `node scripts/check-windows.mjs`. It checks TypeScript and runs
 focused chat and agent tests with two workers and a 90-second limit per stage.
 Use `npm test` for the full service suite when needed.
 
-Pushes, pull requests and tags do not run the build. For a hosted installer,
-choose **Actions → Manual Windows build → Run workflow** on GitHub and select
-the branch to build. This uses hosted minutes. The job stops after 30 minutes
-and a new request cancels any older build. Download the private artifact within
-three days. The workflow creates no tags or releases.
+Pushes, pull requests and tags do not run the build. If a hosted compile check
+is needed, choose **Actions → Manual Windows build → Run workflow** on GitHub
+and select `main`. This uses hosted minutes. The job stops after 30 minutes
+and a new request cancels any older build. It does not package an installer,
+run the app, upload artifacts or publish a release. Any future temporary
+artifact must have a specific purpose and a one-day retention period.
 
 To share one focused commit for review, use `git format-patch -1 <commit> -o .cache/share`
 and inspect the resulting patch for personal content before sending it.
