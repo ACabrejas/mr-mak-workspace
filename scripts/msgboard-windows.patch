@@ -1,0 +1,39 @@
+diff --git a/src/msgboard/server.py b/src/msgboard/server.py
+--- a/src/msgboard/server.py
++++ b/src/msgboard/server.py
+@@ -5,3 +5,3 @@
+ import asyncio
+-import fcntl
++from filelock import FileLock, Timeout
+ import logging
+@@ -206,8 +206,7 @@
+             raise NotInitialized(f"no board in {self.data_dir}; run `msgboard init` first")
+-        self._lock_fh = open(self.data_dir / "server.lock", "a")
++        self._server_lock = FileLock(self.data_dir / "server.lock")
+         try:
+-            fcntl.flock(self._lock_fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+-        except BlockingIOError:
+-            self._lock_fh.close()
++            self._server_lock.acquire(timeout=0)
++        except Timeout:
+             raise AlreadyRunning(f"another server is already using {self.data_dir}")
+         check = dbmod.connect(db_path)
+@@ -273,7 +272,4 @@
+     def _release_lock(self) -> None:
+-        try:
+-            fcntl.flock(self._lock_fh, fcntl.LOCK_UN)
+-        finally:
+-            self._lock_fh.close()
++        self._server_lock.release()
+-
++
+     async def flush_presence(self) -> None:
+diff --git a/src/msgboard/blobs.py b/src/msgboard/blobs.py
+--- a/src/msgboard/blobs.py
++++ b/src/msgboard/blobs.py
+@@ -11,2 +11,5 @@
+ def _fsync_dir(path: Path) -> None:
++    # Windows cannot open a directory via os.open. Keep file fsync and atomic replacement.
++    if os.name == "nt":
++        return
+     fd = os.open(path, os.O_RDONLY)
