@@ -73,7 +73,7 @@ try {
   };
   main.activity = 'working';
   const workers = {
-    [ids[0]]: [{ id: 'a', name: 'Reviewer', step: 'Reading tests' }],
+    [ids[0]]: [{ id: 'a', name: 'Reviewer', model: 'gpt-6.3-sol', effort: 'medium', step: 'Searching' }],
     [ids[2]]: [{ id: 'c', name: 'Planner', step: 'Thinking' }],
   };
   service.mobile.transcripts.workingAgents = async session => workers[session.id] || [];
@@ -88,7 +88,7 @@ try {
   await counter.click();
   const roster = page.locator('.agent-roster');
   await expect(roster).toContainText('Main agent');
-  await expect(roster).toContainText('Reading tests');
+  await expect(roster).toContainText('Sol 6.3 Medium - Searching');
   await expect(page.getByRole('button', { name: '1 agent working on Review 3' })).toBeVisible();
   await expect(page.locator('.agent-count')).toHaveCount(2);
   main.activity = 'idle';

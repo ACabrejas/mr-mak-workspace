@@ -35,11 +35,21 @@ test('Codex agents follow their own turns while the parent transcript stays unch
   assert.deepEqual((await reader.read(session)).agents, []);
   const child = await rollout(id, spawn(nativeId), event('task_started') +
     JSON.stringify({ type: 'response_item', payload: { type: 'function_call_output', output: 'x'.repeat(300000) } }) + '\n' +
+    JSON.stringify({ type: 'turn_context', payload: { model: 'gpt-6.3-sol', effort: 'medium' } }) + '\n' +
     JSON.stringify({ type: 'response_item', payload: { type: 'custom_tool_call', name: 'exec', input: 'private' } }) + '\n');
   const agents = await reader.workingAgents(session);
-  assert.deepEqual(agents.map(({ updatedAt, ...agent }) => agent), [{ id, name: 'testing', step: 'exec', type: 'Codex', startedAt: timestamp }]);
+  assert.deepEqual(agents.map(({ updatedAt, ...agent }) => agent), [{
+    id, name: 'testing', step: 'Running command', type: 'Codex', startedAt: timestamp, model: 'gpt-6.3-sol', effort: 'medium',
+  }]);
   assert.deepEqual((await reader.read(session)).agents, agents);
   assert.deepEqual(await reader.workingAgents({ ...session, process: null }), []);
+  await appendFile(child, event('web_search_begin'));
+  const [searching] = await reader.workingAgents(session);
+  assert.equal(searching.step, 'Searching');
+  assert.equal(searching.model, 'gpt-6.3-sol');
+  assert.equal(searching.effort, 'medium');
+  await appendFile(child, event('web_search_end'));
+  assert.equal((await reader.workingAgents(session))[0].step, 'Thinking');
   const stop = event('task_complete');
   await appendFile(child, stop.slice(0, 20));
   assert.equal((await reader.workingAgents(session)).length, 1);
@@ -47,6 +57,7 @@ test('Codex agents follow their own turns while the parent transcript stays unch
   assert.deepEqual((await reader.read(session)).agents, []);
   await appendFile(child, event('task_started'));
   assert.equal((await reader.workingAgents(session))[0].step, 'Thinking');
+  assert.equal((await reader.workingAgents(session))[0].model, undefined);
   await appendFile(child, event('turn_aborted'));
   assert.deepEqual(await reader.workingAgents(session), []);
 });

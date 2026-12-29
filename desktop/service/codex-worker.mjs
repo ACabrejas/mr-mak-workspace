@@ -3,6 +3,7 @@ import { isAbsolute } from 'node:path';
 import { createInterface } from 'node:readline';
 import { promisify } from 'node:util';
 import { childEnvironment, codexBinary } from './agents.mjs';
+import { toolProgress } from './agent-progress.mjs';
 
 const execute = promisify(execFile);
 
@@ -49,7 +50,12 @@ export function startCodexWorker({ model, cwd, prompt, onStep = () => {} }, comm
       let event;
       try { event = JSON.parse(line); } catch { return; }
       if (event?.type === 'turn.started') onStep('Working');
-      if (event?.type === 'item.started') onStep(event.item?.type === 'command_execution' ? 'Running command' : 'Working');
+      if (event?.type === 'item.started') {
+        const item = event.item;
+        if (item?.type === 'reasoning') onStep('Thinking');
+        else if (item?.type === 'agent_message') onStep('Writing');
+        else if (item) onStep(item.type === 'file_change' ? 'Editing' : toolProgress(item.tool || item.type));
+      }
       if (event?.type === 'item.completed' && event.item?.type === 'agent_message') result = event.item.text;
       if (event?.type === 'turn.completed') completed = true;
       if (event?.type === 'turn.failed') failure = event.error?.message || 'Codex turn failed.';

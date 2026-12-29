@@ -37,7 +37,7 @@ test('worker pins model, streams one literal prompt, and reports tool names and 
   `);
   const worker = startGeminiWorker({ ...options, onStep: step => steps.push(step) }, cli);
   assert.equal(await worker.done, options.prompt);
-  assert.deepEqual(steps, ['read_file']);
+  assert.deepEqual(steps, ['Reading']);
 });
 
 test('a failed result or a missing result never counts as success', async () => {

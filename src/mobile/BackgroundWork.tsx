@@ -1,6 +1,15 @@
 import './backgroundWork.css'
 
-export interface WorkingAgent { id: string; name: string; type: string; step: string; startedAt: string; updatedAt: string }
+export interface WorkingAgent {
+  id: string
+  name: string
+  type: string
+  step: string
+  startedAt: string
+  updatedAt: string
+  model?: string
+  effort?: string
+}
 export interface BackgroundCommand { id: string; name: string; title: string; startedAt: string; agent?: string }
 
 function elapsed(from: string, now: number) {

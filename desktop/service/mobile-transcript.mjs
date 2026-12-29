@@ -7,6 +7,7 @@ import { codexChildren, codexSegments } from './codex-history.mjs';
 import { antigravityFullTranscript } from './antigravity.mjs';
 import { readOpencodeSession } from './opencode-history.mjs';
 import { fileActivity } from './file-insights.mjs';
+import { toolProgress } from './agent-progress.mjs';
 
 export function transcriptActivity(records, agent) {
   const tools = new Map();
@@ -282,7 +283,9 @@ function toolStep(tool) {
   const input = tool.input || {}, file = input.file_path || input.notebook_path || input.path;
   const hint = input.description || (typeof file === 'string' && path.basename(file)) || input.pattern || input.query || input.url || String(input.command || '').split('\n')[0];
   const name = String(tool.name || 'Tool').split('__').pop();
-  return oneLine(hint ? `${name} · ${hint}` : name, 160);
+  const progress = toolProgress(name);
+  const label = progress === 'Using tool' ? name : progress;
+  return oneLine(hint ? `${label} · ${hint}` : label, 160);
 }
 
 // What a subagent is doing, from the end of its transcript. Its turn ends with a
@@ -304,7 +307,7 @@ export function subagentStep(records) {
 // turn boundary is authoritative. Read backwards in small blocks so long tool
 // output cannot hide that boundary. On append, reuse the prior turn state.
 export async function codexChildState(file, size, prior) {
-  let step, suffix = '', offset = size;
+  let step, settings, suffix = '', offset = size;
   const floor = prior && prior.size < size ? prior.size : 0;
   for (let end = size; end > floor;) {
     const start = Math.max(floor, end - 128 * 1024);
@@ -316,23 +319,30 @@ export async function codexChildState(file, size, prior) {
     suffix = start > floor ? (lines.shift() || '').slice(0, 2 * 1024 * 1024) : '';
     for (let index = lines.length - 1; index >= 0; index--) {
       const line = lines[index];
-      if (!line.includes('"event_msg"') && (step || !line.includes('"response_item"'))) continue;
+      if (!line.includes('"event_msg"') && !line.includes('"turn_context"') && (step || !line.includes('"response_item"'))) continue;
       let record;
       try { record = JSON.parse(line); } catch { continue; }
       const p = record?.payload;
+      if (record?.type === 'turn_context' && !settings && typeof p?.model === 'string') {
+        settings = { model: oneLine(p.model, 100), effort: oneLine(p.effort ?? p.reasoning_effort, 32) || undefined };
+      }
       if (record?.type === 'event_msg') {
         if (['task_complete', 'turn_aborted'].includes(p?.type)) return { size: offset, state: null };
-        if (p?.type === 'task_started') return { size: offset, state: { startedAt: record.timestamp, step: step || 'Thinking' } };
+        if (p?.type === 'task_started') return { size: offset, state: { startedAt: record.timestamp, step: step || 'Thinking', ...settings } };
+        if (!step && p?.type === 'web_search_begin') step = 'Searching';
+        if (!step && p?.type === 'exec_command_begin') step = 'Running command';
+        if (!step && p?.type === 'patch_apply_begin') step = 'Editing';
+        if (!step && ['web_search_end', 'exec_command_end', 'patch_apply_end'].includes(p?.type)) step = 'Thinking';
       }
       if (!step && record?.type === 'response_item') {
-        if (['function_call', 'custom_tool_call'].includes(p?.type)) step = oneLine(p.name, 80);
-        else if (p?.type === 'message' && p.role === 'assistant') step = 'Writing';
-        else step = 'Thinking';
+        if (['function_call', 'custom_tool_call', 'web_search_call'].includes(p?.type)) step = toolProgress(p.name || p.type);
+        else if (p?.type === 'agent_message' || (p?.type === 'message' && p.role === 'assistant')) step = 'Writing';
+        else if (['function_call_output', 'custom_tool_call_output', 'reasoning'].includes(p?.type)) step = 'Thinking';
       }
     }
     end = start;
   }
-  return { size: offset, state: floor && prior.state ? { ...prior.state, step: step || prior.state.step } : null };
+  return { size: offset, state: floor && prior.state ? { ...prior.state, ...settings, step: step || prior.state.step } : null };
 }
 
 // Read-only conversation view of a native CLI transcript, for phone and desktop.
@@ -391,6 +401,7 @@ export class ConversationTranscripts {
       agents.set(id, {
         id, name: oneLine(task || spawn.agent_nickname || spawn.agent_role || 'Agent', 160),
         type: oneLine(spawn.agent_role || 'Codex', 60), step: entry.state.step,
+        ...(entry.state.model && { model: entry.state.model, effort: entry.state.effort }),
         startedAt, updatedAt: info.mtime.toISOString(),
       });
     }
@@ -438,6 +449,7 @@ export class ConversationTranscripts {
         try { meta = JSON.parse(await readFile(file.replace(/\.jsonl$/, '.meta.json'), 'utf8')); } catch { /* Older CLIs wrote no metadata. */ }
         entry = { key, state: subagentStep(records), commands: backgroundCommands(records), agent: {
           id: name.slice(6, -6), name: oneLine(meta.description || meta.name || meta.agentType || 'Agent', 160), type: oneLine(meta.agentType, 60),
+          model: transcriptModel(records, 'claude') || undefined,
           startedAt: (info.birthtimeMs ? info.birthtime : info.mtime).toISOString(), updatedAt: info.mtime.toISOString(),
         } };
         this.subagents.set(file, entry);

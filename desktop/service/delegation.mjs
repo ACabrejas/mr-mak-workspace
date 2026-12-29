@@ -38,8 +38,10 @@ export class Delegation {
   jobs(id) { return this.history.get(id) || []; }
 
   agents(id) {
-    return this.jobs(id).filter(job => job.status === 'running').map(({ id, model, startedAt, step }) =>
-      ({ id, name: model, type: this.label, startedAt, updatedAt: startedAt, step }));
+    return this.jobs(id).filter(job => job.status === 'running').map(({ id, model, startedAt, step }) => {
+      const [modelId, effort] = model.split(':');
+      return { id, name: this.label + ' subagent', type: this.label, model: modelId, effort, startedAt, updatedAt: startedAt, step };
+    });
   }
 
   launch(session, { model, prompt }) {

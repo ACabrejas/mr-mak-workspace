@@ -1,7 +1,27 @@
 import { useState } from 'react'
 import type { WorkingAgent } from '../mobile/BackgroundWork'
+import { modelLabel } from './chatModel'
 import type { ChatSession } from './types'
 import './agentCount.css'
+
+function titleCase(text: string) {
+  return text.replace(/\b[a-z]/gi, letter => letter.toUpperCase())
+}
+
+function workerModel(model: string) {
+  const codex = /^gpt-(\d+(?:\.\d+)*)-(astra|sol|terra|luna)$/i.exec(model)
+  if (codex) return `${titleCase(codex[2])} ${codex[1]}`
+  if (/^gemini-/i.test(model)) return titleCase(model.replace(/-/g, ' '))
+  return modelLabel(model)
+}
+
+function workerStatus({ model, effort, step }: WorkingAgent) {
+  const assignment = [
+    model && workerModel(model),
+    effort && (/^xhigh$/i.test(effort) ? 'Extra High' : titleCase(effort)),
+  ].filter(Boolean).join(' ')
+  return [assignment, step || 'Working'].filter(Boolean).join(' - ')
+}
 
 export default function AgentCount({ session, workers }: { session: ChatSession; workers: WorkingAgent[] }) {
   const [expanded, setExpanded] = useState(false)
@@ -18,7 +38,7 @@ export default function AgentCount({ session, workers }: { session: ChatSession;
     </button>
     {expanded && <ul className="agent-roster" aria-label={label}>
       {main && <li><strong>{session.agent === 'codex' ? 'Codex' : session.agent === 'antigravity' ? 'Antigravity' : 'Claude'} · Main agent</strong>Working</li>}
-      {workers.map(worker => <li key={worker.id}><strong>{worker.name}</strong>{worker.step || 'Working'}</li>)}
+      {workers.map(worker => <li key={worker.id}><strong>{worker.name}</strong>{workerStatus(worker)}</li>)}
     </ul>}
   </>
 }

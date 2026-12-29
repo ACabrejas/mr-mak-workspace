@@ -12,10 +12,10 @@ const notification = (id, at) => ({ type: 'user', timestamp: at, origin: { kind:
 test('a subagent works until its reply ends the turn', () => {
   const prompt = { type: 'user', timestamp: 't1', message: { content: 'Map the code' } };
   assert.deepEqual(subagentStep([prompt]), { working: true, at: 't1', step: 'Thinking' });
-  assert.deepEqual(subagentStep([prompt, toolUse('Bash', { command: 'npm test', description: 'Run the tests' }), { type: 'attachment' }]), { working: true, at: 't2', step: 'Bash · Run the tests' });
-  assert.equal(subagentStep([prompt, toolUse('Read', { file_path: path.resolve('game', 'src', 'Hud.cs') })]).step, 'Read · Hud.cs');
+  assert.deepEqual(subagentStep([prompt, toolUse('Bash', { command: 'npm test', description: 'Run the tests' }), { type: 'attachment' }]), { working: true, at: 't2', step: 'Running command · Run the tests' });
+  assert.equal(subagentStep([prompt, toolUse('Read', { file_path: path.resolve('game', 'src', 'Hud.cs') })]).step, 'Reading · Hud.cs');
   if (process.platform !== 'win32') {
-    assert.equal(subagentStep([prompt, toolUse('Read', { file_path: '/game/src/literal\\name.cs' })]).step, 'Read · literal\\name.cs');
+    assert.equal(subagentStep([prompt, toolUse('Read', { file_path: '/game/src/literal\\name.cs' })]).step, 'Reading · literal\\name.cs');
   }
   assert.equal(subagentStep([prompt, toolUse('mcp__mixar__render_viewport', {})]).step, 'render_viewport');
   // A streamed reply is recorded in parts before it stops.
@@ -72,7 +72,7 @@ test('the conversation lists subagents and background commands still working', a
   try {
     const reader = new ConversationTranscripts(), session = { id: 'chat', agent: 'claude', cwd, nativeId, process: {}, startedAt: Date.now() - 60000 };
     const { agents, commands } = await reader.read(session);
-    assert.deepEqual(agents.map(({ id, name, type, step }) => ({ id, name, type, step })), [{ id: 'busy', name: 'Bot Coder: task 8', type: 'general-purpose', step: 'Edit · Hud.cs' }]);
+    assert.deepEqual(agents.map(({ id, name, type, step }) => ({ id, name, type, step })), [{ id: 'busy', name: 'Bot Coder: task 8', type: 'general-purpose', step: 'Editing · Hud.cs' }]);
     assert.ok(Date.parse(agents[0].startedAt) && Date.parse(agents[0].updatedAt));
     assert.deepEqual(commands.map(({ id, title, agent }) => ({ id, title, agent })), [{ id: 'chat-build', title: 'Build the app', agent: undefined }, { id: 'agent-tests', title: 'Run the sim suite', agent: 'Bot Revisor' }]);
     // Work recorded before this terminal started belongs to a CLI that has exited.

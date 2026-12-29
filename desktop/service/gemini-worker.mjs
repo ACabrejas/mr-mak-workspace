@@ -3,6 +3,7 @@ import { isAbsolute } from 'node:path';
 import { createInterface } from 'node:readline';
 import { promisify } from 'node:util';
 import { childEnvironment, commandPath, wrapCommand } from './agents.mjs';
+import { toolProgress } from './agent-progress.mjs';
 
 const execute = promisify(execFile);
 
@@ -55,8 +56,9 @@ export function startGeminiWorker({ model, cwd, prompt, onStep = () => {} }, com
       if (!update || signal.aborted) return;
       // Never forward tool arguments, tool output or model thought text.
       const step = update.state === 'ACTIVE' && update.step_type === 'tool'
-        ? String(update.tool_name || 'Using tool').slice(0, 80)
-        : update.step_type === 'agent_response' && update.text_delta ? 'Writing' : 'Working';
+        ? toolProgress(update.tool_name)
+        : update.step_type === 'agent_response' && update.text_delta ? 'Writing'
+          : ['thought', 'thinking'].includes(update.step_type) ? 'Thinking' : 'Working';
       if (step !== lastStep) { lastStep = step; onStep(step); }
     });
     child.stderr.setEncoding('utf8').on('data', chunk => {
