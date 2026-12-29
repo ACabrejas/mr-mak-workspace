@@ -1,0 +1,209 @@
+.mb-group-header { display: flex; align-items: center; min-width: 0; gap: 1px; padding-right: 4px }
+.chat-tabs .mb-group-header .chat-group-chip { padding-right: 4px; min-width: 0; flex-shrink: 1 }
+.chat-tabs.vertical .mb-group-header .chat-group-chip { flex: 1; width: auto }
+.chat-tabs .mb-cards {
+  position: relative; display: grid; place-items: center; flex: none;
+  width: 26px; height: 26px; padding: 0; border: 0; border-radius: 5px;
+  cursor: pointer; color: var(--text); background: transparent;
+}
+.mb-cards[data-mode=disabled] svg { opacity: .65 }
+.chat-tabs .mb-cards:is(:hover, [data-mode=manual], [data-mode=autonomous]) {
+  color: color-mix(in srgb, var(--tab-accent) 75%, var(--text-bright));
+  background: color-mix(in srgb, var(--tab-accent) 16%, transparent);
+}
+.mb-cards i { position: absolute; right: 2px; top: 2px; border-radius: 50%; width: 6px; height: 6px; background: var(--pink) }
+
+/* Shared frame for the native dashboard, in the chat body or over Workspace. */
+.mb-panel {
+  --mb-line: color-mix(in srgb, var(--text) 13%, transparent);
+  --mb-tint: color-mix(in srgb, var(--pink) 10%, transparent);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  container-type: inline-size;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 12px;
+}
+.workspace-surface > .mb-panel { position: absolute; inset: 0; z-index: 51 }
+/* The usual bottom-left dock would cover the operator menu. Give voice
+   and conversation controls their own space in the Board header. */
+.workspace-surface > .mb-panel .mb-title { padding-left: 86px; min-height: 42px; box-sizing: border-box }
+.workspace-surface > .mb-panel .mb-title select { min-width: 0; flex-shrink: 1 }
+.workspace-surface:has(> .mb-panel) ~ .voice-dock.workspace {
+  top: 7px; bottom: auto; left: 8px; flex-direction: column-reverse;
+}
+.workspace-surface:has(> .mb-panel) ~ .voice-dock.workspace .voice-controls {
+  gap: 4px;
+  .voice-nose { height: 28px; min-width: 38px; padding: 0 4px }
+  .voice-nose > .mak-logo { width: 30px; height: 30px }
+  .voice-nose > span, .voice-wave { display: none }
+  .voice-caption-toggle { opacity: 1; transform: none; width: 26px; height: 26px; border: 0; background: none }
+}
+.mb-title, .mb-controls, .mb-notice, .mb-settings > div:first-child, .mb-pop-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mb-title { padding: 6px 12px; border-bottom: 1px solid var(--mb-line) }
+.mb-title > svg, .mb-title > strong { color: var(--pink) }
+.mb-title > button { margin-left: auto }
+.mb-title > span { color: var(--text-dim) }
+.mb-title select {
+  font: inherit;
+  font-weight: 550;
+  padding: 6px;
+  min-width: 0;
+  max-width: 60%;
+  border-radius: 6px;
+  border: 1px solid var(--mb-line);
+  background: var(--surface-solid);
+  color: var(--text-bright);
+}
+.mb-controls { flex-wrap: wrap; gap: 5px; padding: 7px 12px; border-bottom: 1px solid var(--mb-line); font-size: 11px }
+:is(.mb-panel, .mb-popover) button:not(.desk-icon), .mb-entry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid var(--mb-line, transparent);
+  background: transparent;
+  white-space: nowrap;
+  min-height: 27px;
+  border-radius: 6px;
+  padding: 3px 8px;
+}
+:is(.mb-panel, .mb-popover) button:not(.desk-icon):is(:hover, [aria-expanded=true]), .mb-controls button.mb-toggle {
+  background: var(--mb-tint);
+  color: var(--pink);
+  border-color: color-mix(in srgb, var(--pink) 30%, transparent);
+}
+.mb-panel button.mb-toggle:hover { background: var(--pink); color: var(--on-accent) }
+.mb-health { display: flex; align-items: center; gap: 6px; margin-right: 4px; text-transform: capitalize }
+.mb-health::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--text-dim) }
+.mb-health[data-health=running]::before { background: #75be96 }
+.mb-health[data-health=error]::before { background: var(--red) }
+.mb-meter { padding-inline: 5px; margin-left: auto; font-variant-numeric: tabular-nums }
+.mb-meter b { margin-left: 3px; color: var(--text-bright) }
+.mb-notice { flex-wrap: wrap; background: var(--mb-tint); padding: 7px 12px; color: var(--text-bright); overflow-wrap: anywhere }
+.mb-notice[role=alert] { color: var(--red) }
+.mb-panel label { display: inline-flex; gap: 5px; align-items: center; min-width: 0 }
+.mb-controls label { padding: 5px }
+.mb-panel input[type=checkbox] { margin: 0; accent-color: var(--pink); cursor: pointer }
+.mb-body, .mb-frame { flex: 1; position: relative; display: flex; min-height: 0; min-width: 0 }
+.mb-frame { flex-direction: column }
+.mb-frame iframe { flex: 1; min-height: 0; width: 100%; border: none }
+.mb-message { margin: auto; padding: 20px; color: var(--text-dim); text-align: center }
+.mb-frame .mb-message { position: absolute; inset: 0; background: var(--bg); z-index: 1; display: grid; place-items: center }
+.mb-settings {
+  width: min(100%, 285px);
+  flex-shrink: 0;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  padding: 10px 15px 20px;
+  border-left: 1px solid var(--mb-line);
+  background: var(--surface-solid);
+}
+.mb-settings > div:first-child, .mb-pop-header { justify-content: space-between; margin-bottom: 8px }
+.mb-settings p { margin: 6px 0 16px; color: var(--text-dim); line-height: 1.5 }
+.mb-member input:not([type=checkbox]) { padding: 6px 8px; width: 100% }
+
+.mb-member { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 11px 0; border-top: 1px solid var(--mb-line) }
+.mb-member strong { font-weight: 500 }
+.mb-rename { grid-column: 1 / -1 }
+.mb-member small, .mb-handle { color: var(--text-dim) }
+.mb-member label:not(.mb-handle) { justify-self: end }
+@container (max-width: 780px) {
+  .mb-settings { position: absolute; inset: 0 0 0 auto; z-index: 2; box-shadow: -10px 0 40px #0003 }
+  .mb-meter { margin-left: 0 }
+}
+@container (max-width: 435px) {
+  .mb-title > span { display: none }
+  .mb-controls, .mb-title { padding: 5px 6px }
+  .mb-panel .mb-controls button { padding: 3px 5px }
+}
+.chat-tabs .mb-entry {
+  color: var(--tab-accent, var(--text-dim));
+  font-size: 11px;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.chat-tabs.vertical .mb-entry { justify-content: flex-start; padding-left: 20px; width: 100% }
+.chat-tabs .mb-entry:is(:hover, [aria-pressed=true]) {
+  color: var(--text-bright);
+  background: color-mix(in srgb, var(--tab-accent, var(--pink)) 15%, transparent);
+}
+.mb-warning { color: var(--red); font-weight: 700 }
+.mb-rail { position: relative }
+.mb-badge {
+  line-height: 16px;
+  min-width: 16px;
+  padding-inline: 3px;
+  text-align: center;
+  border-radius: 8px;
+  background: var(--pink);
+  color: var(--on-accent);
+  font-size: 10px;
+}
+.mb-rail .mb-badge { position: absolute; right: 2px; top: 2px }
+.files-rail:has(.mb-rail) { overflow-y: auto; scrollbar-width: none }
+@media (max-height: 570px) {
+  .files-rail:has(.mb-rail) { gap: 2px }
+  .files-rail:has(.mb-rail) .rail-tool { min-height: 42px }
+}
+
+.mb-popover {
+  --mb-line: color-mix(in srgb, var(--text) 13%, transparent);
+  --mb-tint: color-mix(in srgb, var(--pink) 10%, transparent);
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  box-sizing: border-box;
+  width: min(320px, 100vw - 16px);
+  max-height: calc(100vh - 16px);
+  overflow: auto;
+  padding: 12px 14px;
+  font-size: 12px;
+  line-height: 1.4;
+  border-radius: 12px;
+  color: var(--text);
+  background: var(--surface-solid);
+  border: 1px solid var(--mb-line);
+  box-shadow: 0 8px 36px #0004;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.mb-popover [role=alert], .mb-panel [role=alert] { color: var(--red) }
+.mb-pop-header strong, .mb-mode-label { color: var(--text-bright) }
+.mb-pop-header button { flex-shrink: 0 }
+.mb-mode-label { text-transform: capitalize }
+.mb-disabled {
+  margin: auto;
+  overflow: auto;
+  max-height: 100%;
+  width: min(340px, 100%);
+  box-sizing: border-box;
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+.mb-disabled > strong { display: block; margin-bottom: 12px }
+.mb-config { margin-bottom: 12px }
+.mb-config fieldset { border: 0; padding: 0; margin: 0; min-width: 0 }
+.mb-config legend { padding: 0; margin-bottom: 6px; font-weight: 550 }
+.mb-config label { display: inline-flex; gap: 5px; align-items: center; cursor: pointer }
+.mb-config input[type=radio], .mb-config input[type=checkbox] { margin: 0; accent-color: var(--pink) }
+.mb-modes, .mb-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 9px }
+.mb-modes label { font-size: 11px }
+.mb-config p, .mb-popover p { margin: 7px 0 10px; line-height: 1.45; color: var(--text-dim) }
+.mb-limits { margin-top: 10px; display: grid; gap: 5px }
+.mb-limits label { justify-content: space-between }
+.mb-limits input { width: 74px; padding: 5px 7px; color: var(--text-bright); font: inherit }
+.mb-config .mb-apply { width: 100%; margin-top: 10px; color: var(--pink) }
+.mb-usage { display: grid; gap: 3px; margin-bottom: 12px; font-variant-numeric: tabular-nums }
+.mb-usage span { color: var(--text-dim) }
+.mb-usage b { color: var(--pink); font-weight: 550 }
+.mb-actions { border-top: 1px solid var(--mb-line); padding-top: 10px; font-size: 11px }
+.mb-actions .mb-toggle { color: var(--pink) }

@@ -4,6 +4,8 @@ import { api, desktopState, reportError, setPreview, uploadFile, useDesktop, win
 import type { FileEntry, Folder, Preview } from './types'
 import { Icon } from './Icons'
 import MarkdownDocument from '../components/MarkdownDocument'
+import { BoardRail } from './Board'
+import { showBoard } from './boardView'
 import WorkspaceSettings from './WorkspaceSettings'
 import McpPanel from './McpPanel'
 import TasksPanel, { TaskCount } from './TasksPanel'
@@ -169,7 +171,7 @@ export default function FilesRail() {
   useEffect(() => { localStorage.setItem(`${storageKey}.open`, String(open)) }, [storageKey, open])
   // A task link anywhere in the Workspace opens the Tasks panel on that task.
   useEffect(() => {
-    const show = () => { setPanel('tasks'); setOpen(true) }
+    const show = () => { showBoard(null); setPanel('tasks'); setOpen(true) }
     window.addEventListener('mrmak-open-task', show)
     return () => window.removeEventListener('mrmak-open-task', show)
   }, [])
@@ -207,6 +209,7 @@ export default function FilesRail() {
   }, [refresh])
   const navigate = (path: string) => { setRoot(path); setTypedPath(path); setSelected(path); setDestination(path); if (pathKey(path) !== pathKey(root)) setRootFolder(null); setQuery(''); setError('') }
   const showPanel = (next: 'files' | 'tasks' | 'routines' | 'skills' | 'mcp' | 'settings') => {
+    showBoard(null)
     if (open && panel === next) { setOpen(false); return }
     if (next === 'skills') { setMode('all'); navigate(`${repo}/.claude/skills`) }
     if (next === 'files' && panel !== 'files') { setMode('main'); navigate(repo) }
@@ -309,6 +312,6 @@ export default function FilesRail() {
       <div className="file-transfer-status" aria-live="polite">{error && <p className="desk-error-inline">{error}</p>}{status && <p>{status}</p>}<small title={destination}>{copying ? 'Transferring files…' : `Drag to move · ${isMac ? '⌘⌫' : 'Delete'} to ${trashName}`}</small></div>
       <footer><button onClick={() => navigate(repo)}>MR-MAK root</button></footer>
     </div>}
-    <div className="files-rail">{(['files', 'tasks', 'routines', 'skills', 'mcp', 'settings'] as const).map(name => <button key={name} className={`rail-tool ${open && panel === name ? 'active' : ''}`} onClick={() => showPanel(name)} title={name === 'mcp' ? 'MCP' : name[0].toUpperCase() + name.slice(1)} aria-label={`Toggle ${name}`} aria-pressed={open && panel === name}><Icon name={name === 'files' ? 'folder' : name} size={18} /><span>{name === 'mcp' ? 'MCP' : name}</span>{name === 'tasks' && <TaskCount />}</button>)}<button className="rail-tool" title="Workspace help" aria-label="Open Workspace help" onClick={() => api<Preview>('/preview?path=workspace%2F_shared%2Fhelp.md').then(setPreview).catch(reportError)}><Icon name="help" size={18} /><span>Help</span></button><div className="rail-spacer" /><button className="desk-icon" title="Show Chats" onClick={() => windowAction('chats')}><Icon name="chats" size={18} /></button></div>
+    <div className="files-rail"><BoardRail onOpen={() => setOpen(false)} />{(['files', 'tasks', 'routines', 'skills', 'mcp', 'settings'] as const).map(name => <button key={name} className={`rail-tool ${open && panel === name ? 'active' : ''}`} onClick={() => showPanel(name)} title={name === 'mcp' ? 'MCP' : name[0].toUpperCase() + name.slice(1)} aria-label={`Toggle ${name}`} aria-pressed={open && panel === name}><Icon name={name === 'files' ? 'folder' : name} size={18} /><span>{name === 'mcp' ? 'MCP' : name}</span>{name === 'tasks' && <TaskCount />}</button>)}<button className="rail-tool" title="Workspace help" aria-label="Open Workspace help" onClick={() => api<Preview>('/preview?path=workspace%2F_shared%2Fhelp.md').then(setPreview).catch(reportError)}><Icon name="help" size={18} /><span>Help</span></button><div className="rail-spacer" /><button className="desk-icon" title="Show Chats" onClick={() => windowAction('chats')}><Icon name="chats" size={18} /></button></div>
   </aside>
 }

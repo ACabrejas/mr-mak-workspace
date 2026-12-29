@@ -3,6 +3,7 @@ import type { AgentInfo, ChatSession } from './types'
 import { api, reportError } from './client'
 import { chatActivityLabel } from './chatActivity'
 import { Icon } from './Icons'
+import { BoardEntry, BoardToggle } from './Board'
 import SessionLogo from './SessionLogo'
 import AgentCount from './AgentCount'
 import { useWorkingAgents } from './useWorkingAgents'
@@ -158,6 +159,7 @@ export default function ChatTabs({ items, selectedId, agents, groups, collapsed,
   const runs = new Map<string, number>()
   // A folder heading covers one adjacent run. Combining distant tabs would
   // contradict drag order, saved tab order and keyboard navigation.
+  const boards = new Set<string>()
   const rows: TabGroup[] = []
   for (const group of grouped) {
     const last = rows[rows.length - 1]
@@ -167,12 +169,16 @@ export default function ChatTabs({ items, selectedId, agents, groups, collapsed,
   }
   return <div ref={list} className={`chat-tabs ${vertical ? 'vertical' : ''} ${dragging ? 'is-reordering' : ''}`} role="tablist" aria-label="Agent chats" aria-orientation={vertical ? 'vertical' : 'horizontal'}>
     {rows.map(group => {
+      const first = group.items[0]
+      const scope = group.name ? 'group:' + group.name : 'folder:' + projectKey(first.cwd)
+      const board = !boards.has(scope) && <BoardEntry session={first} key={scope} />
+      boards.add(scope)
       if (!group.name) {
-        if (!vertical) return group.items.map(renderTab)
+        if (!vertical) return [board, ...group.items.map(renderTab)]
         const item = group.items[0]
         return <div key={item.id} className="chat-project">
           <div className="chat-project-name" title={item.cwd}><Icon name="folder" size={13} /><span>{projectName(item.cwd)}</span></div>
-          {group.items.map(renderTab)}
+          {board}{group.items.map(renderTab)}
         </div>
       }
       const key = `group:${group.pinned}:${group.name}`, run = (runs.get(key) || 0) + 1
@@ -181,11 +187,14 @@ export default function ChatTabs({ items, selectedId, agents, groups, collapsed,
       const moving = draggedGroup?.name === group.name && draggedGroup.pinned === group.pinned
       const beside = target && 'beside' in target && target.beside === group.name && target.pinned === group.pinned ? `drop-${target.position}` : ''
       return <div key={run > 1 ? `${key}:${run}` : key} data-chat-group={group.name} className={`chat-tab-group ${folded ? 'collapsed' : ''} ${group.working ? 'working' : ''} ${moving ? 'dragging' : ''} ${beside} ${target && 'group' in target && target.group === group.name ? 'drop-into' : ''}`} style={{ '--tab-accent': group.color } as React.CSSProperties}>
+        <div className="mb-group-header">
         <button type="button" className="chat-group-chip" aria-expanded={!folded} aria-label={`${group.name} group · ${group.items.length} tabs${group.unread ? ' · unread result' : ''}`} title={`${group.name} · ${group.items.length} tabs\nClick to ${folded ? 'expand' : 'collapse'} · drag to move the group · right-click to rename, color and more · drop a tab here to add it`}
           onClick={event => { if (!suppressClick.current || event.detail === 0) toggleGroup(group.name!) }} onKeyDown={event => shiftGroup(event, group)} onPointerDown={event => begin(event, group.items[0], group.name!)} onPointerMove={move} onPointerUp={finish} onPointerCancel={clear} onLostPointerCapture={clear} onContextMenu={event => openMenu(event, { kind: 'group', group, x: event.clientX, y: event.clientY })}>
           <span className="chip-caret" aria-hidden="true">{folded ? '▸' : '▾'}</span><span className="chip-name">{group.name}</span><small>{group.items.length}</small>{group.unread && <i className="chip-unread" title="Unread result" />}{group.working && <i className="chip-working" title="Working" />}
         </button>
-        {group.items.filter(item => !folded || item.id === selectedId).map(renderTab)}
+        {board && <BoardToggle session={first} />}
+        </div>
+        {board}{group.items.filter(item => !folded || item.id === selectedId).map(renderTab)}
       </div>
     })}
     {dragging && dragged && <div className="chat-tab-ghost" style={{ left: dragging.x + 13, top: dragging.y + 13, color: dragged.tabColor || '#d8c9da' }} aria-hidden="true"><SessionLogo session={dragged} /><span>{dragged.name}</span>{dragged.pinned && <Icon name="pin" size={12} />}</div>}

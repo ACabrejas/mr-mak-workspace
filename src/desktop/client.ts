@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import type { CoordinatorRuntime, DesktopState, Preview, ServiceEvent } from './types'
+import { showBoard } from './boardView'
 import { makView } from './makView'
 import { anySignal } from '../lib/abort'
 
@@ -29,7 +30,7 @@ const update = (values: Partial<DesktopState>) => { state = { ...state, ...value
 export const desktopState = () => state
 export const useDesktop = () => useSyncExternalStore(listener => { listeners.add(listener); return () => listeners.delete(listener) }, desktopState)
 export const onServiceEvent = (listener: (event: ServiceEvent) => void) => { events.add(listener); return () => { events.delete(listener) } }
-export const setPreview = (preview: Preview | null) => update({ preview })
+export const setPreview = (preview: Preview | null) => { showBoard(null); update({ preview }) }
 export const dismissError = () => update({ error: null })
 export const reportError = (error: unknown) => update({ error: error instanceof Error ? error.message : String(error) })
 export const contentUrl = (relative: string) => isDesktop ? `${state.contentBase}${relative}` : relative
@@ -94,6 +95,7 @@ export function sendEvent(value: unknown) {
   socket.send(JSON.stringify(value)); return true
 }
 export function selectChat(id: string) {
+  if (surface === 'chats') showBoard(null)
   // With Mr. Mak in the chat list, choosing a chat, by any route, shows that chat rather than Mr. Mak's page.
   if (surface === 'chats' && state.settings.coordinatorPresentation === 'chats') makView.close()
   update({ selectedId: id }); sendEvent({ type: 'selected', id })
@@ -118,6 +120,14 @@ function connect() {
   socket.onmessage = ({ data }) => {
     const event = JSON.parse(data) as ServiceEvent
     if (event.type === 'connected') update({ connected: true, sessions: event.sessions || state.sessions, selectedId: event.selectedId ?? state.selectedId, coordinator: event.state || state.coordinator, error: null })
+    if (event.type === 'connected' && surface === 'chats') {
+      for (const { id, open } of state.sessions) if (open) {
+        try {
+          const draft = JSON.parse(localStorage.getItem('mrmak.chatDraft.' + id) || '{}')
+          sendEvent({ type: 'board-draft', id, present: Boolean(draft.text || draft.paths?.length) })
+        } catch { sendEvent({ type: 'board-draft', id, present: true }) }
+      }
+    }
     if (event.type === 'selection') update({ selectedId: event.selectedId || null })
     if (event.type === 'session' && event.session) {
       const next = event.session

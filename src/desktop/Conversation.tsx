@@ -4,7 +4,7 @@ import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import rehypeKatex from 'rehype-katex'
 import 'katex/dist/katex.min.css'
-import { api, pickFiles, reportError, speakDesktopText, transcribeDesktopAudio, uploadImage } from './client'
+import { api, sendEvent, pickFiles, reportError, speakDesktopText, transcribeDesktopAudio, uploadImage } from './client'
 import type { ChatSession, SystemEventsMode } from './types'
 import SystemEvent, { type SystemEventData } from '../mobile/SystemEvent'
 import BackgroundWork, { type BackgroundCommand, type WorkingAgent } from '../mobile/BackgroundWork'
@@ -36,6 +36,7 @@ function savedDraft(id: string): Draft {
   } catch { return { text: '', paths: [] } }
 }
 function saveDraft(id: string, draft: Draft) {
+  sendEvent({ type: 'board-draft', id, present: Boolean(draft.text || draft.paths.length) })
   try { localStorage.setItem(draftKey(id), JSON.stringify(draft)) } catch { /* The draft stays in memory. */ }
 }
 
