@@ -16,7 +16,7 @@ function check(label, args, seconds) {
 }
 
 const tests = readdirSync(new URL('../desktop/service/test/', import.meta.url))
-  .filter(name => /^(activity|chat-groups|codex-[\w-]+|desktop-auth|gemini-[\w-]+|session-effort|tab-groups)\.test\.mjs$/.test(name))
+  .filter(name => /^(activity|board-[\w-]+|chat-groups|codex-[\w-]+|desktop-auth|gemini-[\w-]+|session-effort|tab-groups)\.test\.mjs$/.test(name))
   .map(name => 'desktop/service/test/' + name);
 if (!tests.length) throw new Error('No Windows smoke tests found');
 

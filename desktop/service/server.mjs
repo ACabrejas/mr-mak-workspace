@@ -4,6 +4,7 @@ import { readFile, stat, realpath } from 'node:fs/promises';
 import { watch } from 'node:fs';
 import { WebSocketServer, WebSocket } from 'ws';
 import { parse as parseEnv } from 'dotenv';
+import { Boards } from './msgboard/index.mjs';
 import { Sessions } from './sessions.mjs';
 import { Delegation } from './delegation.mjs';
 import { Coordinator, COORDINATOR_ENTRY, openChatArguments } from './coordinator.mjs';
@@ -284,6 +285,10 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
         if (method === 'GET' && url.pathname === '/api/dictation') return json(response, 200, await dictation.status());
         if (method === 'POST' && url.pathname === '/api/transcribe') return json(response, 200, await dictation.transcribe(request, 'desktop', () => !closing));
         const data = ['POST', 'PATCH', 'PUT', 'DELETE'].includes(method) ? await body(request, url.pathname === '/api/files/markdown' ? 12 * 1024 * 1024 : url.pathname.startsWith('/api/workspace/cards') ? 2 * 1024 * 1024 : 256 * 1024) : {};
+        if (url.pathname === '/api/boards' && ['GET', 'POST'].includes(method)) {
+          if (boards.closed) throw new Error('Board state unavailable. Check the local board directory.');
+          return json(response, 200, method === 'POST' ? await boards.control(data) : boards.state());
+        }
         if (method === 'POST' && url.pathname === '/api/dictation') return json(response, 200, await chooseDictation(data.provider));
         if (method === 'GET' && url.pathname === '/api/reviews') return json(response, 200, await reviews.get(url.searchParams.get('card'), url.searchParams.get('step')));
         if (method === 'POST' && url.pathname === '/api/reviews/notes') return json(response, 201, await reviews.add(data.card, data.step, data));
@@ -461,6 +466,7 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
           const merging = sessions.list().some(item => item.group === to);
           const result = await sessions.renameGroup(from, to);
           if (from !== to) {
+            if (!boards.closed) await boards.rename(from, to, merging);
             const { [from]: color, ...colors } = settings.groupColors || {};
             settings.groupColors = color && !merging ? { ...colors, [to]: color } : colors;
             const collapsed = settings.collapsedGroups || [];
@@ -515,7 +521,9 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
             const session = sessions.get(id), text = typeof data.text === 'string' ? data.text : '';
             const paths = Array.isArray(data.paths) && data.paths.length ? await attachments.paths(data.paths) : [];
             if (!text.trim() && !paths.length) throw new Error('Write a message or attach a file.');
-            return json(response, 200, sessions.input(id, `${text}${paths.length ? `${text ? '\n' : ''}${attachmentText(paths, session.agent)}` : ''}`, { coordinator: true, submit: true }));
+            const result = sessions.input(id, `${text}${paths.length ? `${text ? '\n' : ''}${attachmentText(paths, session.agent)}` : ''}`, { coordinator: true, submit: true });
+            if (request.headers.origin === origin && !text.trimStart().startsWith('/')) session.boardSubmitted = Date.now();
+            return json(response, 200, result);
           }
           if (method === 'POST' && action === 'focus') return json(response, 200, focus(id));
           if (method === 'POST' && action === 'stop') return json(response, 200, sessions.stop(id));
@@ -606,6 +614,17 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
     } catch (error) { if (!response.headersSent) json(response, error.status || 400, { error: publicError(error) }); }
   });
   const origin = await listen(server);
+  const boards = new Boards({ repo, stateDir, sessions, origin });
+  try {
+    await boards.init();
+    sessions.boardEnvironment = session => boards.environment(session);
+    sessions.boardHuman = session => boards.human(session);
+    sessions.boardFinished = id => boards.wake.finished(id);
+    gemini.boards = codexJobs.boards = boards;
+  } catch (error) {
+    await boards.close().catch(() => {});
+    sessions.emit('service-error', error);
+  }
   sessions.codexEnvironment = id => codexJobs.environment(id, origin);
   sessions.geminiEnvironment = id => gemini.environment(id, origin);
   files.uiOrigin = origin;
@@ -631,7 +650,8 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
           ws.sessionId = message.id;
           const snapshot = await sessions.snapshot(message.id);
           if (ws.sessionId === message.id) send(ws, 'snapshot', snapshot);
-        } else if (message.type === 'input') sessions.input(message.id, message.data);
+        } else if (message.type === 'input') { sessions.input(message.id, message.data); if (!boards.closed) boards.keyboard(message.id, message.data); }
+        else if (message.type === 'board-draft' && ws.surface === 'chats') sessions.get(message.id).boardDraft = message.present === true;
         else if (message.type === 'resize') sessions.resize(message.id, message.cols, message.rows);
         else if (message.type === 'selected') {
           sessions.get(message.id); selectedId = message.id; settings.selectedId = selectedId; scheduleSettings();
@@ -663,7 +683,7 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
       watcher?.close(); (await taskWatcher)?.close(); await tasks.writes.catch(() => {}); routines.close(); (await routineWatcher)?.close(); await routines.writes.catch(() => {}); clearTimeout(restoreTimer); clearTimeout(runtimeTimer); coordinator.close(); clearTimeout(settingsTimer); await saveSettings(); await transcriptSave; await quick.saves; await workspace.writes;
       dictation.close(); await mobile.close();
       for (const ws of wss.clients) ws.terminate();
-      wss.close(); await sessions.close();
+      wss.close(); await boards.close(); await sessions.close();
       server.closeAllConnections(); contentServer.closeAllConnections();
       await Promise.all([new Promise(resolve => server.close(resolve)), new Promise(resolve => contentServer.close(resolve)), files.close()]);
     },

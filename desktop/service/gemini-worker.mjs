@@ -34,7 +34,7 @@ export async function listGeminiModels(command = cli(), signal) {
 
 // Pin the model (including its effort suffix) and send exactly one turn over
 // stdin. Embedded server mode keeps cancellation local to this worker.
-export function startGeminiWorker({ model, cwd, prompt, onStep = () => {} }, command) {
+export function startGeminiWorker({ model, cwd, prompt, boardEnv, onStep = () => {} }, command) {
   const controller = new AbortController();
   const { signal } = controller;
   async function run() {
@@ -45,7 +45,7 @@ export function startGeminiWorker({ model, cwd, prompt, onStep = () => {} }, com
     signal.throwIfAborted();
     const { file, args } = agy(['--model', model, '--no-server', '--disable-slash-commands',
       '--input-format', 'stream-json', '--output-format', 'stream-json']);
-    const child = spawn(file, args, { cwd, env: environment(), windowsHide: true, signal });
+    const child = spawn(file, args, { cwd, env: { ...environment(), ...boardEnv }, windowsHide: true, signal });
     let result, lastStep, diagnostic = '', denied = false;
     const lines = createInterface({ input: child.stdout, crlfDelay: Infinity });
     lines.on('line', line => {

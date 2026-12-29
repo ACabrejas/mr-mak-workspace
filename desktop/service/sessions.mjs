@@ -218,6 +218,7 @@ export class Sessions extends EventEmitter {
     } else if (session.agent === 'antigravity') {
       Object.assign(env, this.codexEnvironment?.(session.id));
     }
+    Object.assign(env, this.boardEnvironment?.(session));
     if (session.terminal) this.resetTerminal(session);
     const proc = pty.spawn(command.file, command.args, ptyOptions({ cwd: session.cwd, env, cols: session.cols, rows: session.rows }));
     session.process = proc;
@@ -245,6 +246,7 @@ export class Sessions extends EventEmitter {
     });
     proc.onExit(({ exitCode }) => {
       this.flushOutput(session);
+      if (session.process === proc) this.boardFinished?.(session.id);
       session.process = null;
       session.deviceReplies?.dispose();
       if (process.platform === 'win32') {
@@ -352,10 +354,14 @@ export class Sessions extends EventEmitter {
     if (event.kind === 'turn-started') {
       if (session.activity === 'working') return;
       session.activity = 'working'; session.attention = false;
+      if (session.boardSubmitted && Date.now() - session.boardSubmitted < 10000) this.boardHuman?.(session);
+      session.boardSubmitted = 0;
     } else if (event.kind === 'turn-interrupted') {
+      this.boardFinished?.(session.id);
       session.activity = 'idle';
     } else if (event.kind === 'turn-completed') {
       if (event.id && session.lastCompletedId === event.id) return;
+      this.boardFinished?.(session.id);
       session.lastCompletedId = event.id;
       session.activity = 'idle'; session.unread = true; session.attention = true;
       session.completionVersion++;
@@ -462,6 +468,9 @@ export class Sessions extends EventEmitter {
     // input editor or assume that submitted text was accepted as a command.
     if (data.includes('\r') || data.includes('\n') || submit) session.contextUsage = unknownContext(session.agent);
     if (coordinator) {
+      if (submit && session.boardSending) throw new Error('A board wakeup is being delivered. Try again in a moment.');
+      session.boardSubmitted = session.boardTyped = 0;
+      if (submit) session.lastCoordinatorInputAt = Date.now();
       // Bracketed paste keeps multi-line text a single CLI prompt, then Enter submits it.
       const clean = data.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, '').replaceAll('\r', '');
       const target = session.process;

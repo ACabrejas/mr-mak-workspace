@@ -31,7 +31,7 @@ export async function listCodexModels(command = codexBinary(), signal) {
 
 // Each invocation owns a fresh turn. Never resume a workspace thread or pass
 // the parent's prompt, permission flags, service tokens or thread identity.
-export function startCodexWorker({ model, cwd, prompt, onStep = () => {} }, command) {
+export function startCodexWorker({ model, cwd, prompt, boardEnv, onStep = () => {} }, command) {
   const controller = new AbortController();
   const { signal } = controller;
   async function run() {
@@ -43,7 +43,7 @@ export function startCodexWorker({ model, cwd, prompt, onStep = () => {} }, comm
     const [slug, effort] = model.split(':');
     const child = spawn(file, [...args, 'exec', '--json', '--ephemeral', '--ignore-user-config',
       '--skip-git-repo-check', '--sandbox', 'workspace-write', '--model', slug, '--effort', effort, '-'],
-    { cwd, env: environment(), windowsHide: true, signal });
+    { cwd, env: { ...environment(), ...boardEnv }, windowsHide: true, signal });
     let result = '', failure = '', completed = false;
     const lines = createInterface({ input: child.stdout });
     lines.on('line', line => {

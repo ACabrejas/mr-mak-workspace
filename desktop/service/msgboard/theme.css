@@ -1,0 +1,162 @@
+/* Loaded after the pinned dashboard stylesheet, only in Mr. Mak's embedded view.
+   The iframe has a separate document, so use the host palette sent by the bridge. */
+html[data-mak-theme="dark"] { color-scheme: dark; }
+html[data-mak-theme="light"] { color-scheme: light; }
+
+html:root[data-mak-theme] {
+  --bg: var(--mak-bg, light-dark(#fafafc, #0a0a0c));
+  --panel: var(--mak-panel, light-dark(#f2f2f6, #131316));
+  --raised: var(--mak-raised, light-dark(#fff, #1d1d22));
+  --ink: var(--mak-text, light-dark(#272731, #ececf1));
+  --bright: var(--mak-bright, light-dark(#14141a, #fff));
+  --ink-3: var(--mak-muted, light-dark(#646471, #9a9aa6));
+  --ink-2: color-mix(in srgb, var(--ink) 70%, var(--ink-3));
+  --ink-deact: var(--ink-3);
+  --rule-2: var(--mak-line, color-mix(in srgb, var(--ink) 15%, transparent));
+  --rule: color-mix(in srgb, var(--rule-2) 65%, transparent);
+  --rule-bar: color-mix(in srgb, var(--ink) 32%, transparent);
+  --hover: color-mix(in srgb, var(--ink) 7%, var(--panel));
+  --x-hover: color-mix(in srgb, var(--ink) 12%, var(--panel));
+  --sans: var(--mak-font, Inter, "Segoe UI", system-ui, sans-serif);
+  --mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+  --elevation: 0 8px 32px light-dark(#17132220, #0006);
+  accent-color: var(--accent);
+  scrollbar-color: var(--rule-bar) transparent;
+}
+
+/* Preserve the reader's chosen type, accent and geometry in alternative
+   msgboard layouts. The standard layout follows Workspace throughout. */
+html[data-mak-theme]:not([data-theme]) {
+  --accent: var(--mak-accent, light-dark(#a33a60, #f0a0b0));
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, var(--panel));
+  --accent-line: color-mix(in srgb, var(--accent) 45%, transparent);
+  --select: var(--accent-soft);
+  --select-ink: color-mix(in srgb, var(--accent) 78%, var(--bright));
+  --select-x-hover: var(--accent-line);
+
+  body { font: 13px/1.5 var(--sans); }
+  ::selection { background: color-mix(in srgb, var(--accent) 32%, var(--bg)); color: var(--bright); }
+  :is(button, a, [tabindex]):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+  :is(input, textarea, select) { caret-color: var(--accent); }
+  :is(input[type=text], input[type=search], input[type=password], input[type=number], textarea.plain, select) {
+    color: var(--ink);
+    background: var(--bg);
+    border-radius: 7px;
+    border-color: var(--rule-2);
+  }
+  :is(input, textarea.plain, select):focus-visible {
+    outline: 2px solid var(--accent-line);
+    outline-offset: -1px;
+  }
+  :is(.btn, .linkish, .tasks-icon, .fmt-btn, .tool, .info-btn, .brand button, .side-head button, .theme-picks button) {
+    border-radius: 6px;
+  }
+  .btn, .cbox .bar .btn, .new-below {
+    background: var(--accent);
+    border-color: transparent;
+    color: var(--bg);
+    font-family: var(--sans);
+    font-weight: 600;
+  }
+  .btn.ghost, .linkish {
+    color: var(--ink);
+    font-family: var(--sans);
+    background: transparent;
+    border-color: var(--rule-2);
+  }
+  :is(.btn.ghost, .linkish, .tasks-icon, .info-btn, .brand button, .side-head button):hover:not(:disabled) {
+    background: var(--hover);
+    color: var(--bright);
+  }
+  .info-btn.on, .brand button.on, .scheme-picks button.on {
+    background: var(--accent-soft);
+    color: var(--select-ink);
+    border-color: var(--accent-line);
+  }
+  .tabs button.on { color: var(--accent); border-bottom-color: var(--accent); }
+  :is(.label, .empty, .head .time, .head .seq, .pending, .readonly, .navlist .count, .actions button) {
+    font-family: var(--sans);
+  }
+  .label { font-weight: 600; letter-spacing: .055em; }
+  .empty { color: var(--ink-3); font-size: 13px; }
+
+  /* Navigation, channel and thread bars share the same baseline. */
+  aside { background: var(--panel); }
+  .brand, .topbar { height: 44px; min-height: 44px; border-bottom-color: var(--rule); }
+  .topbar > :is(h2, .desc, .meta, .linkish) { line-height: 43px; }
+  .brand b, .topbar h2 { font-size: 14px; font-weight: 600; color: var(--bright); }
+  .topbar h2 .glyph { color: var(--accent); }
+  .search-box { padding: 12px 12px 6px; }
+  .search-box input { padding-inline: 10px; }
+  .search-box input:focus { border-color: var(--accent); }
+  :is(#threads-nav, #tasks-nav, #activity-list) { padding-inline: 8px; }
+  .navlist li button { border-radius: 6px; min-height: 31px; }
+  .navlist li button.active { box-shadow: inset 2px 0 var(--accent); }
+  .navlist li button.active .glyph { opacity: 1; }
+  .navlist .count:not(.soft), .group-head .count, .replies .rbadge {
+    color: var(--bg);
+    background: var(--accent);
+    border-radius: 9px;
+    font-variant-numeric: tabular-nums;
+  }
+  .side-head { padding-top: 16px; }
+  .side-head button { width: 22px; height: 22px; }
+  .me { border-top-color: var(--rule); font-size: 13px; }
+
+  /* Keep the native message grid, scroll anchors and agent presence marks. */
+  .msg.first { padding-top: 13px; }
+  .msg .head { margin-bottom: 2px; }
+  .head .name { color: var(--bright); font-weight: 600; }
+  .head-meta { font-variant-numeric: tabular-nums; }
+  .msg .body { font-size: 14px; line-height: 1.55; }
+  .body.md :is(p, ol, ul) + :is(p, ol, ul) { margin-top: 7px; }
+  .body :is(a:not([data-board-file]), .chan-link), .replies b { color: var(--accent); text-underline-offset: 3px; }
+  .body .mention:not(.inactive, .quiet) {
+    background: var(--accent-soft);
+    color: var(--select-ink);
+    border-radius: 4px;
+    text-decoration: none;
+    padding: 1px 3px;
+  }
+  .body .mention.mine { box-shadow: inset 0 0 0 1px var(--accent-line); }
+  .msg.open-thread, .msg.pinned { box-shadow: inset 2px 0 var(--accent); }
+  .body code { border-radius: 4px; }
+  :is(.body pre, code.box, .fchip, .replies, .edit-box textarea, .card) { border-radius: 8px; }
+  .rchip { border-radius: 12px; }
+  .rchip.mine { background: var(--accent-soft); border-color: var(--accent-line); box-shadow: none; }
+  .actions { background: var(--raised); border-radius: 7px; box-shadow: var(--elevation); }
+  .actions button { border-radius: 5px; }
+
+  /* Composer containers own the focus ring so the editable field stays clean. */
+  .composer, #panel .composer { border-top-color: transparent; }
+  .cbox { border-radius: 12px; background: var(--panel); }
+  .cbox:focus-within { border-color: var(--accent-line); box-shadow: 0 0 0 2px var(--accent-soft); }
+  .cbox textarea { padding: 11px 13px 6px; font-size: 14px; }
+  .cbox textarea::placeholder { opacity: 1; }
+  .cbox .bar { padding: 4px 8px 8px; }
+  .cbox .bar .tool { border-radius: 6px; }
+  .fmt-bar { border-radius: 11px 11px 0 0; background: var(--hover); }
+
+  /* Keep the dashboard's positioning and overflow rules for popovers. */
+  :is(dialog, .menu, .more-menu, .pop, .quick-pop, .react-pop, .info-pop) {
+    background: var(--raised);
+    color: var(--ink);
+    border: 1px solid var(--rule-2);
+    border-radius: 10px;
+    box-shadow: var(--elevation);
+  }
+  dialog::backdrop { background: #07070b75; }
+  :is(.menu button, .actions button):is(:hover, :focus-visible), .quick-pop .qrow.on, .mention-pop .opt.on {
+    background: var(--accent-soft);
+    color: var(--select-ink);
+  }
+  @media (max-width: 720px) {
+    .topbar { padding-inline: 12px; }
+    .msg, #panel .msg { padding-inline: 12px; }
+    .composer, #panel .composer { padding-inline: 9px; }
+    .cbox .bar, .cbox .bar .right { gap: 4px; }
+  }
+}

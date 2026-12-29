@@ -51,13 +51,19 @@ export class Delegation {
     if (!valid) throw new Error('Select a ' + this.label + ' model.');
     const jobs = this.jobs(session.id);
     const job = { id: randomUUID(), model, prompt: prompt.trim(), status: 'running', step: 'Starting', result: '', startedAt: new Date().toISOString() };
-    const worker = this.start({ cwd: session.cwd, model, prompt: job.prompt, onStep: step => {
-      if (job.status === 'running') job.step = step;
-    } });
+    const boardEnv = this.boards?.environment(session, job.id);
+    let worker;
+    try {
+      const task = boardEnv?.MSGBOARD_INSTRUCTIONS ? job.prompt + '\n\n' + boardEnv.MSGBOARD_INSTRUCTIONS : job.prompt;
+      worker = this.start({ boardEnv, cwd: session.cwd, model, prompt: task, onStep: step => {
+        if (job.status === 'running') job.step = step;
+      } });
+    } catch (error) { this.boards?.revoke(boardEnv); throw error; }
     this.running.set(job.id, worker);
     jobs.unshift(job);
     this.history.set(session.id, jobs);
     const finish = (status, result) => {
+      this.boards?.revoke(boardEnv);
       this.running.delete(job.id);
       if (job.status === 'running') Object.assign(job, { status, step: '', result: String(result).slice(0, 64000) });
       let completed = 0;
