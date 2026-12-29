@@ -55,7 +55,7 @@ try {
   }
   service.mobile.transcripts.read = async session => ({ supported: true, messages: [
     { id: 'user-1', role: 'user', text: `Review ${session.id}`, at: '2026-10-18T08:00:00Z' },
-    { id: 'reply-1', role: 'assistant', text: '## Review ready\n\n**Verified** the character.\n\n[OpenAI](https://openai.com/)\n\n- Preserve the source\n- Review the result', at: '2026-10-18T08:00:10Z' },
+    { id: 'reply-1', role: 'assistant', text: '## Review ready\n\n**Verified** the character.\n\n[OpenAI](https://openai.com/)\n\n- Preserve the source\n- Review the result\n\nA $\\leftrightarrow$ B and `$\\leftrightarrow$`\n\n$$\nx^2\n$$', at: '2026-10-18T08:00:10Z' },
   ], activity: [] });
   const main = service.sessions.items.get(ids[0]);
   const bridge = service.sessions.geminiEnvironment(main.id);
@@ -115,6 +115,9 @@ try {
   await dialog.getByRole('button', { name: 'Close Gemini subagents' }).click();
   await page.getByRole('button', { name: 'Conversation', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Review ready' })).toBeVisible();
+  await expect(page.locator('.conversation-copy-text p .katex-html')).toContainText('↔');
+  await expect(page.locator('.conversation-copy-text .katex-display .katex-html')).toBeVisible();
+  await expect(page.locator('.conversation-copy-text code')).toHaveText('$\\leftrightarrow$');
   await expect(page.locator('.conversation-copy-text strong')).toHaveText('Verified');
   await expect(page.getByRole('link', { name: 'OpenAI', exact: true })).toHaveAttribute('target', '_blank');
   const input = page.getByRole('combobox', { name: 'Message Codex' });

@@ -11,6 +11,7 @@
 .conversation-message.user>header{flex-direction:row-reverse}
 .conversation-message.user .conversation-copy-text{max-width:min(620px,88%);padding:10px 15px;background:var(--surface-solid);border:1px solid color-mix(in srgb,var(--text) 24%,transparent);border-radius:14px 14px 4px 14px}
 .conversation-copy-text{font-size:13.5px;line-height:1.65;color:var(--text-bright)}
+.conversation-copy-text .katex-display{overflow-x:auto;overflow-y:hidden;padding:.25em 0}
 .conversation-copy-text>:first-child{margin-top:0}.conversation-copy-text>:last-child{margin-bottom:0}
 .conversation-copy-text p,.conversation-copy-text ul,.conversation-copy-text ol,.conversation-copy-text pre,.conversation-copy-text table,.conversation-copy-text blockquote{margin:0 0 12px}
 .conversation-copy-text h1,.conversation-copy-text h2,.conversation-copy-text h3,.conversation-copy-text h4{margin:18px 0 8px;font-size:14px;color:var(--text-bright);font-weight:650}
