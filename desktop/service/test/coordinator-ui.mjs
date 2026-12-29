@@ -73,6 +73,22 @@ try {
     await expect(exchanges.last().locator('.caption.user')).toContainText(text);
     if (answer) await expect(exchanges.last().locator('.caption.assistant')).toContainText(answer);
   }
+  async function expectBottomOnFirstFrame(control) {
+    await page.evaluate(() => {
+      window.firstCoordinatorFrame = new Promise(resolve => {
+        function inspect() {
+          const box = document.querySelector('.mak-panel .voice-messages');
+          if (!box?.clientHeight) { requestAnimationFrame(inspect); return; }
+          resolve({ overflow: box.scrollHeight - box.clientHeight, gap: box.scrollHeight - box.clientHeight - box.scrollTop });
+        }
+        requestAnimationFrame(inspect);
+      });
+    });
+    await control.click();
+    const frame = await page.evaluate(() => window.firstCoordinatorFrame);
+    assert.ok(frame.overflow > 100, 'the transcript is long enough to scroll');
+    assert.ok(frame.gap <= 2, `first visible frame was ${frame.gap}px from the bottom`);
+  }
 
   // ───────── The separate panel: what it has always been, with a third tab and the model line.
   await page.goto(service.urls.chats);
@@ -122,6 +138,10 @@ try {
 
   // The first request starts Codex's conversation; the running model is then the one Codex names.
   await ask('first question', 'Answer from alpha-1 at medium reasoning.');
+  const formattedReply = exchanges.first().locator('.caption.assistant');
+  await expect(formattedReply.locator('strong')).toHaveText('Review ready');
+  await expect(formattedReply.locator('li')).toHaveText('First item');
+  await expect(formattedReply.getByRole('table')).toContainText('Done');
   await expect(line).toContainText('Codex default · Alpha 1');
   await expect(line).not.toContainText('not started yet');
   await expect(detail).toContainText('Alpha 1 through openai');
@@ -179,6 +199,12 @@ try {
   await makTab('Conversation').click();
   await line.click();
   await expect(detail).toHaveCount(0);
+  const messageScroll = panel.locator('.voice-messages');
+  await messageScroll.evaluate(node => { node.scrollTop = 0; });
+  const toggleConversation = page.getByRole('button', { name: 'Toggle conversation' });
+  await toggleConversation.click();
+  await expect(floating).toBeHidden();
+  await expectBottomOnFirstFrame(toggleConversation);
 
   // ───────── In Chats: the same panel becomes the first entry of the chat list and a page of the main area.
   await input.fill('a draft that must survive');
@@ -195,6 +221,8 @@ try {
   assert.equal(await exchanges.count(), 5);
   await expect(entry).toHaveAttribute('aria-pressed', 'true');
   assert.equal(await firstInRow(), 'mak', 'Mr. Mak is first in the row');
+  await expect(formattedReply.locator('strong')).toBeVisible();
+  await expect(formattedReply.getByRole('table')).toBeVisible();
   assert.equal(await page.locator('.chat-tab-group [data-mak-entry], .chat-tabs [data-mak-entry]').count(), 0, 'and outside every group and the list of tabs');
   assert.equal(await page.locator('.chat-tabs [data-chat-tab]').count(), 4);
   assert.equal(await page.locator('.chat-tab.selected').count(), 0, 'no chat is shown as selected under Mr. Mak\'s page');
@@ -223,13 +251,14 @@ try {
 
   // Choosing a chat shows the chat; Mr. Mak stays first, and comes back as it was.
   await input.fill('kept while another chat is open');
+  await messageScroll.evaluate(node => { node.scrollTop = 0; });
   await chatTab('Animator').click();
   await expect(slot).toHaveCount(0);
   await expect(page.locator('.chat-context')).toBeVisible();
   await expect(chatTab('Animator')).toHaveClass(/selected/);
   await expect(entry).toHaveAttribute('aria-pressed', 'false');
   await expect(panel).toHaveCount(0);
-  await entry.click();
+  await expectBottomOnFirstFrame(entry);
   await expect(slot).toBeVisible();
   assert.equal(await input.inputValue(), 'kept while another chat is open');
   assert.equal(await input.getAttribute('data-kept'), 'yes');
@@ -387,6 +416,20 @@ try {
   await expect(line).toContainText('Codex'); await expect(line).toContainText('Beta 2');
   assert.equal(service.coordinator.sides.claude.child, null, 'the Claude Code process was stopped');
   assert.equal((await service.coordinator.sides.codex.models()).length, 8);
+
+  await page.setViewportSize({ width: 390, height: 620 });
+  for (const placement of [floating, slot]) {
+    if (placement === slot) await page.getByRole('button', { name: 'Show Mr. Mak in the chat list' }).click();
+    await expect.poll(async () => {
+      const bounds = await box(placement.locator('.mak-panel'));
+      return Math.max(0, -bounds.x, bounds.x + bounds.width - 390);
+    }, { message: `${placement === floating ? 'Floating' : 'Integrated'} panel horizontal overflow at 390px` }).toBeLessThanOrEqual(1);
+    await expect(input).toBeInViewport();
+    await expect(placement.getByRole('button', { name: 'Attach images' })).toBeInViewport();
+    await expect(placement.getByRole('button', { name: 'Send to Mr. Mak' })).toBeInViewport();
+    await expect(placement.locator('.mak-reply').last()).toHaveCSS('font-size', '13.5px');
+    await shot(placement === floating ? 'panel-narrow' : 'in-chats-narrow');
+  }
 
   assert.deepEqual(errors, []);
   console.log('Coordinator panel passed: Claude Code chosen as the coordinator and left again, provider and model line, unresolved default, model and effort choice during a request, a refused model, the Runtime record, both presentations with one panel, the protected first entry, shared conversation across windows, voice control, and saved choices.');

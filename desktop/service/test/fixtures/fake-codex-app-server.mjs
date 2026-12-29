@@ -43,7 +43,11 @@ async function runTurn(thread, turnId, params) {
   if (/forbidden tool/.test(text)) { await toolCall(threadId, turnId, 'run_shell', { command: 'whoami' }); await serverRequest('item/commandExecution/requestApproval', { threadId, turnId, command: 'whoami' }); }
   if (thread.model === 'late-0') return fail('The model late-0 does not exist or you do not have access to it.', 'modelNotFound');
   if (/fail plainly/.test(text)) return fail('The service is overloaded. Try again.', 'serverOverloaded');
-  const answer = `Answer from ${thread.model} at ${params.effort} reasoning.`;
+  const answer = `Answer from ${thread.model} at ${params.effort} reasoning.` +
+    (requestOf(params.input) === 'first question'
+      ? '\n\n**Review ready**\n\n- First item\n\n| Check | Status |\n| --- | --- |\n| UI | Done |' +
+        Array.from({ length: 20 }, (_, i) => '\n\nProgress update ' + (i + 1)).join('')
+      : '');
   send({ method: 'thread/settings/updated', params: { threadId, threadSettings: { model: thread.model, modelProvider: 'openai', effort: params.effort } } });
   send({ method: 'item/agentMessage/delta', params: { threadId, turnId, delta: answer } });
   send({ method: 'item/completed', params: { threadId, turnId, item: { type: 'agentMessage', id: `item-${turnId}`, text: answer } } });

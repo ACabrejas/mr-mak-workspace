@@ -88,10 +88,10 @@ html[data-workspace-theme] .desk-icon:hover{color:var(--pink)!important;backgrou
 html[data-workspace-theme] .desktop-root input{border-color:var(--hairline-strong)}
 
 html[data-workspace-theme] .voice-panel{background:var(--surface-solid);border-color:var(--hairline-strong);box-shadow:var(--shadow-2);color:var(--text)}
-html[data-workspace-theme] :is(.voice-panel h2,.voice-welcome p,.caption,.activity-item strong){color:var(--text)}
-html[data-workspace-theme] :is(.voice-welcome>span,.caption.user,.caption>span,.activity-item small,.activity-item time,.voice-settings,.voice-tabs>button,.voice-working,.previous-voice){color:var(--text-dim)}
-html[data-workspace-theme] :is(.voice-settings select,.voice-compose button){background:var(--surface-2);color:var(--pink);border-color:var(--hairline-strong)}
-html[data-workspace-theme] :is(.voice-panel header,.voice-settings,.voice-compose,.voice-tabs,.mak-exchange,.activity-item){border-color:var(--hairline)}
+html[data-workspace-theme] :is(.voice-panel h2,.voice-welcome p,.activity-item strong){color:var(--text)}
+html[data-workspace-theme] :is(.voice-welcome>span,.activity-item small,.activity-item time,.voice-settings,.voice-tabs>button,.voice-working,.previous-voice){color:var(--text-dim)}
+html[data-workspace-theme] .voice-settings select{background:var(--surface-2);color:var(--pink);border-color:var(--hairline-strong)}
+html[data-workspace-theme] :is(.voice-panel header,.voice-settings,.voice-tabs,.activity-item){border-color:var(--hairline)}
 html[data-workspace-theme] .voice-tabs>button.selected{color:var(--pink);border-color:var(--pink)}
 html[data-workspace-theme] .voice-caption-toggle{color:var(--pink)!important;background:var(--surface-solid);border-color:var(--hairline-strong)}
 html[data-workspace-theme] .desktop-error{background:var(--surface-solid);color:var(--red);border-color:var(--red)}
