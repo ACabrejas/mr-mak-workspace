@@ -249,7 +249,11 @@ try {
     await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeVisible();
     assert.equal(await page.locator('.desk-conversation').evaluate(node => node.scrollWidth > node.clientWidth + 1), false);
   }
-  const reverse = service.sessions.codexEnvironment(ids[3]);
+  const reverse = { ...service.sessions.codexEnvironment(ids[3]), ...service.sessions.geminiEnvironment(ids[3]) };
+  const agyHelper = async (target, ...args) => JSON.parse((await promisify(execFile)(
+    reverse['MRMAK_' + target + '_NODE'], [reverse['MRMAK_' + target + '_CLI'], ...args],
+    { env: { ...process.env, ...reverse }, windowsHide: true },
+  )).stdout);
   const grant = { authorization: 'Bearer ' + reverse.MRMAK_CODEX_GRANT };
   for (const route of ['/api/bootstrap', '/api/sessions/' + ids[3] + '/gemini', '/api/sessions/' + main.id + '/codex']) {
     assert.equal((await fetch(service.origin + route, { headers: grant })).status, 401);
@@ -257,7 +261,28 @@ try {
   assert.equal((await fetch(reverse.MRMAK_CODEX_URL, { headers })).status, 401);
   service.codexJobs.models = async () => [{ id: 'test-model:high' }];
   service.codexJobs.start = service.gemini.start;
+  assert.deepEqual(await agyHelper('GEMINI', 'models'), [model]);
+  assert.deepEqual(await agyHelper('CODEX', 'models'), ['test-model:high']);
+  const neonHeaders = { authorization: 'Bearer ' + reverse.MRMAK_GEMINI_GRANT };
+  for (const url of [reverse.MRMAK_CODEX_URL, bridge.MRMAK_GEMINI_URL, service.origin + '/api/bootstrap']) {
+    assert.equal((await fetch(url, { headers: neonHeaders })).status, 401);
+  }
   await page.locator('[data-chat-tab="conversation-agy"] [role=tab]').click();
+  await page.getByRole('button', { name: 'Gemini subagents' }).click();
+  await expect(dialog.getByText(/Bypass is off/)).toBeVisible();
+  await dialog.getByLabel('Gemini model').selectOption(model);
+  await dialog.getByLabel('Task').fill('Review from Antigravity');
+  await dialog.getByRole('button', { name: 'Start subagent' }).click();
+  await expect(dialog.getByText('Reviewing')).toBeVisible();
+  assert.equal((await agyHelper('GEMINI', 'list'))[0].model, model);
+  assert.deepEqual(await agyHelper('CODEX', 'list'), []);
+  await dialog.getByRole('button', { name: 'Close Gemini subagents' }).click();
+  const agyTab = page.locator('[data-chat-tab="conversation-agy"]');
+  await agyTab.locator('.agent-count').click();
+  await expect(agyTab.locator('.agent-roster')).toContainText('Gemini 4 Neon Low - Reviewing');
+  await agyTab.locator('.agent-count').click();
+  await agyHelper('GEMINI', 'cancel', service.gemini.jobs(ids[3])[0].id);
+  await expect(agyTab.locator('.agent-count')).toHaveCount(0);
   await page.getByRole('button', { name: 'Codex subagents' }).click();
   const codex = page.getByRole('dialog', { name: 'Codex subagents' });
   await codex.getByLabel('Codex model').selectOption('test-model:high');
@@ -274,6 +299,8 @@ try {
   const read = await promisify(execFile)(reverse.MRMAK_CODEX_NODE, [reverse.MRMAK_CODEX_CLI, 'wait', child.id], { env: { ...process.env, ...reverse } });
   assert.equal(JSON.parse(read.stdout).result, 'Review complete');
   service.codexJobs.stop(ids[3]);
+  service.gemini.stop(ids[3]);
+  assert.equal((await fetch(reverse.MRMAK_GEMINI_URL, { headers: neonHeaders })).status, 401);
   assert.equal((await fetch(reverse.MRMAK_CODEX_URL, { headers: grant })).status, 401);
   assert.deepEqual(errors, []);
   await page.screenshot({ path: path.join(repo, 'conversation.png') });

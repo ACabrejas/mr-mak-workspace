@@ -16,7 +16,7 @@ interface DelegatedJob {
 
 const message = (error: unknown) => error instanceof Error ? error.message : String(error)
 
-export default function Delegation({ session, connected }: { session: ChatSession; connected: boolean }) {
+export default function Delegation({ session, connected, target }: { session: ChatSession; connected: boolean; target: 'gemini' | 'codex' }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [open, setOpen] = useState(false)
   const [jobs, setJobs] = useState<DelegatedJob[]>([])
@@ -27,9 +27,9 @@ export default function Delegation({ session, connected }: { session: ChatSessio
   const [error, setError] = useState('')
   const [readError, setReadError] = useState('')
   const [modelError, setModelError] = useState('')
-  const codex = session.agent === 'antigravity'
+  const codex = target === 'codex'
   const label = codex ? 'Codex' : 'Gemini'
-  const path = `/sessions/${session.id}/${codex ? 'codex' : 'gemini'}`
+  const path = `/sessions/${session.id}/${target}`
 
   useEffect(() => {
     if (!open || !connected) return
@@ -86,6 +86,9 @@ export default function Delegation({ session, connected }: { session: ChatSessio
       </div>
       <p>Uses your {codex ? 'Codex' : 'Antigravity'} quota. The subagent shares this chat’s working folder and receives the task you enter here. {codex && 'It can edit workspace files and runs without approval prompts.'}</p>
       <code>{session.cwd}</code>
+      {!codex && session.agent === 'antigravity' && <p>{session.bypass
+        ? 'Gemini workers inherit this chat’s bypass and can run commands without approval.'
+        : 'Bypass is off. Gemini may deny commands that require approval.'}</p>}
       <form onSubmit={event => { event.preventDefault(); void submit() }}>
         <label className="desk-field">{label} model
           <select required value={model} disabled={!models.length || !!pending} onChange={event => setModel(event.target.value)}>
