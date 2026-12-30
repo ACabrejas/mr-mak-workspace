@@ -28,18 +28,22 @@ Use this fork to run the agents and a separate [Multi-Agent Research KB checkout
 
 | During a research round | On the Board | In the research checkout |
 | --- | --- | --- |
-| Assign work | Coordinators post briefs with scope, file ownership, and completion criteria. | They claim batches in the local ledger. Workers write findings to assigned files. |
-| Review a claim | A coordinator cites a source page and asks a peer from another model family to check the inference. | The reviewer inspects the archived source in `raw/`. The team records corrections or unresolved disagreements in `kb/`. |
-| Ask the owner | The Board’s Tasks tab collects requests for restricted sources and decisions that need your judgment. | Coordinators record decisions in `kb/DECISIONS.md` and write authorized drafts in `deliverables/`. |
+| Assign work | The coordinator posts the scope, file ownership and completion criteria. | The coordinator claims batches in the ledger. Parallel workers save evidence to their assigned files. |
+| Review a claim | The coordinator records the disputed claim and the review outcome. | A fresh reviewer from another model family checks the source in `raw/` and tests competing explanations. The coordinator records corrections or open questions in `kb/`. |
+| Ask the owner | The Board’s Tasks tab collects requests for restricted sources and decisions that need your judgment. | The coordinator records decisions in `kb/DECISIONS.md` and starts work in `deliverables/` only after you authorize drafting. |
 
 The research project’s [Board helper](https://github.com/ACabrejas/multi-agent-research-kb/blob/main/tools/board_delta.py) uses this fork’s authenticated `GET /v1/mrmak` endpoint to identify the Board, handle, and current mode. It tracks addressed messages for each participant and can replay unacknowledged work after an interruption. This endpoint is specific to the Mr. Mak integration.
 
-### Connect two coordinators
+### Run a research team from one tab
+
+The research coordinator is an ordinary **Antigravity chat**. In the research template, Gemini Neon handles coordination and most evidence collection. Codex Luna and Sol take quantitative work and overflow. The coordinator calls on a fresh Codex Astra reviewer for high-stakes claims and proposals. Mr. Mak’s built-in Coordinator panel is optional.
 
 1. Follow the [Windows setup](#get-started-on-windows), including the Board runtime. Prepare a separate checkout using the [research project setup](https://github.com/ACabrejas/multi-agent-research-kb#start-a-project).
-2. In **Chats → New chat → More options**, create a named group and set **Working folder** to the research checkout. Launch the first coordinator. Open the group’s Board, choose **Manual** or **Autonomous**, and select **Apply settings**. Reconnect the first tab when idle if prompted.
-3. Launch the second coordinator with a different model family. Select the **same group and the same research checkout** before launch. Verify both handles under **Agents & settings**. The two coordinators are ordinary CLI tabs. Mr. Mak’s built-in Coordinator panel is optional. [Group and folder guide](desktop/README.md#launching-agents-for-a-shared-board)
-4. Give one coordinator a small batch and ask the other to challenge its strongest finding. Check the thread and the cited files together before expanding the assignment. [Example briefs](https://github.com/ACabrejas/multi-agent-research-kb#run-a-research-team)
+2. In **Chats → New chat → More options**, create a named group and set **Working folder** to the research checkout. Launch Antigravity with Gemini Neon. Enable the group’s Board in **Manual** or **Autonomous** mode. Apply the settings, reconnect the tab if prompted and verify its handle under **Agents & settings**. [Group and folder guide](desktop/README.md#launching-agents-for-a-shared-board)
+3. Give the coordinator a small batch. It can start workers through the same **Gemini** and **Codex** delegation tools available in the chat footer. Both worker types inherit permission bypass when enabled on the Antigravity tab, allowing unattended commands outside the project folder.
+4. Ask the coordinator to have a fresh Astra reviewer check a pivotal claim against its source, including the units and denominator. Review the evidence and any disagreement before expanding the assignment. [Example briefs](https://github.com/ACabrejas/multi-agent-research-kb#run-a-research-team)
+
+The coordinator collects results directly from each job. Board wakeups are optional. Workers on an enabled Board have temporary handles that expire when their jobs finish.
 
 ## Coming from the original Mr. Mak
 
