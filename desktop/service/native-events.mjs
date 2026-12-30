@@ -40,6 +40,14 @@ export function nativeActivity(record, agent) {
     if (record.type === 'assistant' && record.message?.stop_reason !== 'end_turn') return { kind: 'turn-started' };
   }
   if (agent === 'antigravity') {
+    // A background task can resume the planner without another user input.
+    // Inspect only the first notification header, never the command output.
+    if (record.type === 'SYSTEM_MESSAGE' && record.source === 'SYSTEM' && typeof record.content === 'string') {
+      const header = record.content.match(/^\[Message\] [^\r\n]*/m)?.[0];
+      if (header && /\bsender=[a-f\d-]{36}\/task-\d+\s+priority=MESSAGE_PRIORITY_HIGH\b/i.test(header)) {
+        return { kind: 'turn-started' };
+      }
+    }
     if (record.type === 'USER_INPUT' || (record.type === 'PLANNER_RESPONSE' && record.tool_calls?.length)) return { kind: 'turn-started' };
   }
   return null;

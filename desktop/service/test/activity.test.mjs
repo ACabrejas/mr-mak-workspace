@@ -24,6 +24,28 @@ async function until(check, timeout = 3500) {
   while (!(await check())) { if (Date.now() > end) throw new Error('Timed out'); await sleep(30); }
 }
 
+test('Antigravity background notifications resume the working badge until a text-only reply', () => {
+  const task = '12345678-1234-4321-8123-123456789abc/task-128';
+  const notice = (sender, priority) => ({
+    type: 'SYSTEM_MESSAGE', source: 'SYSTEM', status: 'DONE',
+    content: `<SYSTEM_MESSAGE>\n[Message] timestamp=2026-12-30T19:12:42Z sender=${sender} priority=MESSAGE_PRIORITY_${priority}\nCommand exited with code 0.\n</SYSTEM_MESSAGE>`,
+  });
+  const wake = notice(task, 'HIGH');
+  const events = [
+    { type: 'USER_INPUT' },
+    { type: 'PLANNER_RESPONSE', tool_calls: [{ name: 'run_command' }] },
+    { type: 'PLANNER_RESPONSE', content: 'Waiting.', step_index: 3 },
+    notice('system', 'LOW'), wake,
+    { type: 'PLANNER_RESPONSE', content: 'Finished.', step_index: 5 },
+  ].map(record => nativeActivity(record, 'antigravity')?.kind);
+  assert.deepEqual(events, ['turn-started', 'turn-started', 'turn-completed', undefined, 'turn-started', 'turn-completed']);
+  const ordinary = notice('system', 'HIGH');
+  for (const record of [notice(task, 'LOW'), { ...wake, source: 'USER' },
+    { ...ordinary, content: ordinary.content + '\n' + wake.content }]) {
+    assert.equal(nativeActivity(record, 'antigravity'), null);
+  }
+});
+
 test('native activity separates accepted tasks, tool work, final answers and interruptions', () => {
   assert.equal(nativeActivity({ type: 'event_msg', payload: { type: 'task_started' } }, 'codex').kind, 'turn-started');
   assert.equal(nativeActivity({ type: 'event_msg', payload: { type: 'token_count' } }, 'codex'), null);
