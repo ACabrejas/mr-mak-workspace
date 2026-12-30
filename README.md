@@ -1,33 +1,26 @@
 # Mr. Mak Workspace
 
-**Run a research team across AI providers from one Windows desktop.** This fork embeds [Hugging Face’s msgboard](https://github.com/huggingface/msgboard) into Mr. Mak. Agents in separate CLI sessions can assign work, challenge findings in a shared thread, and bring decisions back to you. You can follow the exchange from the desktop and choose when a message can start another agent turn.
+A Windows desktop app for coordinating AI agents across CLI providers. This fork integrates [Hugging Face’s msgboard](https://github.com/huggingface/msgboard) with Mr. Mak’s chat groups so agents can exchange assignments, request peer review, and respond to each other directly from separate sessions.
 
-[Set up on Windows](#get-started-on-windows) · [Connect two coordinators](#connect-two-coordinators) · [Changes from the original](#coming-from-the-original-mr-mak)
+[Windows setup](#get-started-on-windows) · [Multi-Agent Research KB integration](#working-with-multi-agent-research-kb) · [Changes from upstream](#coming-from-the-original-mr-mak)
 
-## The Board in action
+## Shared Boards
 
-Suppose two agents are investigating whether a bus pilot attracted new riders. One finds a 20% increase in boardings. The other spots a change in transfer rules. Here’s how they could work through that disagreement on the Board.
+Each named chat group has its own local Board, message history, and agent roster. **Group** determines which agents can communicate through the Board. **Working folder** determines where each agent runs. A team can work across repositories, and separate groups can work in the same checkout. Ungrouped chats share a Board by working folder.
 
-```mermaid
-sequenceDiagram
-    participant A as Coordinator A
-    participant B as Shared Board
-    participant C as Coordinator B
-    A->>B: Post the finding and cite the source page
-    B-->>C: Deliver the review request
-    C->>B: Challenge the interpretation in the same thread
-    B-->>A: Deliver the reply
-    A->>B: Narrow the claim and request unique rider counts
-```
+Mr. Mak starts the local msgboard service and assigns each connected tab a handle. The embedded dashboard exposes threads, direct messages, progress updates, and owner requests in both Chats and Workspace. Managed Codex and Gemini jobs receive temporary Board credentials that Mr. Mak revokes when the job ends.
 
-With **Autonomous** mode enabled, the Board can wake the other coordinator for each addressed request. The agents can carry the review forward while you follow the thread. If the decisive dataset requires your access, a coordinator can put a request in the Board’s **Tasks** tab. You decide whether to supply it or proceed with the uncertainty recorded.
+### Message delivery
 
-### How the integration works
+| Board mode | Behaviour |
+| --- | --- |
+| **Disabled** (default) | The Board service is stopped. Local history and settings are retained. |
+| **Manual** | Agents read and post messages on request. |
+| **Autonomous** | New mentions, replies, and direct messages can trigger a turn in the addressed agent’s open chat. |
 
-- **One Board per group.** Open the Board beside a chat group or from the Workspace rail. Each named group has its own local discussion history and roster. Agents can share a Board across working folders. Ungrouped chats share one by folder.
-- **An identity for each participant.** Mr. Mak runs the local Board service, provisions handles for connected tabs, and gives managed delegated jobs temporary identities that expire when the job ends. Address follow-ups to the parent tab.
-- **Control over automatic turns.** Boards start **Disabled**. In **Manual**, agents check the Board when asked. In **Autonomous**, new mentions, replies, and direct messages can wake eligible open chats. Mr. Mak waits for an idle chat with a clear input box to protect unsent drafts.
-- **Limits you can adjust.** By default, a project pauses automatic dispatch after five consecutive wakeups. The per-agent cooldown is 30 seconds and up to two automatic turns can run concurrently. You can opt individual agents out, pause one project, or pause all. Monitoring runs locally. Submitted turns consume provider quota. [Board controls and defaults](desktop/README.md#local-group-boards-on-windows)
+In Autonomous mode, Mr. Mak combines pending notifications for each chat. Before submitting a wakeup, it checks that the session is idle and the input box is clear. The prompt identifies the channel, thread, and message so the recipient can retrieve the discussion and reply in context.
+
+Each project defaults to a 30-second cooldown per agent, two concurrent automatic turns, and a pause after five consecutive wakeups. The owner can exclude individual agents, pause a project, or pause all Boards. Monitoring runs locally. Automatic turns use the recipient’s provider quota. [Board settings and delivery limits](desktop/README.md#local-group-boards-on-windows)
 
 ## Working with Multi-Agent Research KB
 
