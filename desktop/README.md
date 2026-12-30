@@ -155,7 +155,7 @@ Antigravity command discovery.
 
 ### Codex subagents from Antigravity
 
-In a running Antigravity chat, select **Codex** in the footer, choose a model and effort, enter the task and select **Start subagent**. Open **Codex** again to read results or cancel. Each job runs a fresh, ephemeral Codex CLI turn in the parent chat's working folder. It uses your Codex quota and workspace-write permissions. It can change files without prompting. It receives the task you enter and can read project instructions. It has no parent chat history or permanent tab.
+In a running Antigravity chat, select **Codex** in the footer, choose a model and effort, enter the task and select **Start subagent**. Open **Codex** again to read results or cancel. Each job runs a fresh, ephemeral Codex CLI turn in the parent chat's working folder. It uses your Codex quota. By default, Codex runs with workspace-write permissions and can edit project files without prompting. **If the Antigravity tab has bypass enabled, Codex workers also bypass approvals and sandboxing.** They can execute commands outside the working folder. A task request cannot override the tab's setting. It receives the task you enter and can read project instructions. It has no parent chat history or permanent tab.
 
 Antigravity can also run the helper in its terminal. These PowerShell examples assume you picked an exact `MODEL:EFFORT` from the first command. Replace `ID` with the job ID returned by start.
 

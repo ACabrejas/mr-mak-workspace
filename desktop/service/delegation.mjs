@@ -58,7 +58,7 @@ export class Delegation {
     try {
       const task = boardEnv?.MSGBOARD_INSTRUCTIONS ? job.prompt + '\n\n' + boardEnv.MSGBOARD_INSTRUCTIONS : job.prompt;
       // Only the owning session can grant bypass. Ignore any request-body flags.
-      const bypass = this.target === 'gemini' && session.agent === 'antigravity' && session.bypass === true;
+      const bypass = session.agent === 'antigravity' && session.bypass === true;
       worker = this.start({ boardEnv, parentAgent: session.agent, bypass, cwd: session.cwd, model, prompt: task, onStep: step => {
         if (job.status === 'running') job.step = step;
       } });

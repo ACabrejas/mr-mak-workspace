@@ -4,7 +4,7 @@ import { listCodexModels, startCodexWorker } from '../codex-worker.mjs';
 import { Delegation } from '../delegation.mjs';
 
 const options = { cwd: process.cwd(), prompt: '--resume\n"第二行" & echo', model: 'test-model:high' };
-const cli = source => ({ file: process.execPath, args: ['-e', `
+const cli = (source, expectBypass = false) => ({ file: process.execPath, args: ['-e', `
   const assert = require('node:assert/strict');
   const args = process.argv.slice(1);
   for (const name of ['MRMAK_CODEX_GRANT', 'MRMAK_GEMINI_GRANT', 'CODEX_THREAD_ID']) assert.equal(process.env[name], undefined);
@@ -15,7 +15,8 @@ const cli = source => ({ file: process.execPath, args: ['-e', `
     emit({models:[item, {...item, visibility:'hide'}]});
   } else {
     assert.deepEqual(args, ['exec', '--json', '--ephemeral', '--ignore-user-config', '--skip-git-repo-check',
-      '--sandbox', 'workspace-write', '--model', 'test-model', '--effort', 'high', '-']);
+      ...${JSON.stringify(expectBypass ? ['--dangerously-bypass-approvals-and-sandbox'] : ['--sandbox', 'workspace-write'])},
+      '--model', 'test-model', '--effort', 'high', '-']);
     assert.equal(require('node:fs').readFileSync(0, 'utf8'), ${JSON.stringify(options.prompt)});
     emit({type:'turn.started'});
     emit({type:'item.completed',item:{type:'reasoning',text:'private'}});
@@ -35,6 +36,26 @@ test('Codex uses an available model and effort, stdin only, clean env and final 
   assert.equal(await startCodexWorker({ ...options, onStep: step => steps.push(step) }, command).done, 'Done');
   assert.deepEqual(steps, ['Working']);
   await assert.rejects(startCodexWorker({ ...options, model: 'unknown:high' }, command).done, /available Codex/);
+});
+
+test('only an explicitly bypassed Antigravity parent authorizes Codex bypass', async () => {
+  const success = "emit({type:'item.completed',item:{type:'agent_message',text:'Done'}}); emit({type:'turn.completed'});";
+  for (const bypass of [true, false, undefined, 'true']) {
+    let done;
+    const jobs = new Delegation('codex', { start(input) {
+      const worker = startCodexWorker(input, cli(success, bypass === true));
+      done = worker.done;
+      return worker;
+    } });
+    const parent = { id: 'tab', open: true, process: {}, cwd: options.cwd, agent: 'antigravity', bypass };
+    const job = jobs.launch(parent, { ...options, bypass: bypass !== true, parentAgent: 'codex' });
+    assert.equal(await done, 'Done');
+    assert.equal(job.status, 'completed');
+    jobs.close();
+  }
+  for (const parentAgent of ['codex', undefined]) {
+    assert.equal(await startCodexWorker({ ...options, parentAgent, bypass: true }, cli(success)).done, 'Done');
+  }
 });
 
 test('Codex workers reject failed or incomplete turns, and can be cancelled', async () => {

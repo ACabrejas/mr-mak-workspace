@@ -30,8 +30,8 @@ export async function listCodexModels(command = codexBinary(), signal) {
 }
 
 // Each invocation owns a fresh turn. Never resume a workspace thread or pass
-// the parent's prompt, permission flags, service tokens or thread identity.
-export function startCodexWorker({ model, cwd, prompt, boardEnv, onStep = () => {} }, command) {
+// the parent's prompt, service tokens or thread identity.
+export function startCodexWorker({ model, cwd, prompt, boardEnv, parentAgent, bypass, onStep = () => {} }, command) {
   const controller = new AbortController();
   const { signal } = controller;
   async function run() {
@@ -41,8 +41,11 @@ export function startCodexWorker({ model, cwd, prompt, boardEnv, onStep = () => 
     if (!models.some(item => item.id === model)) throw new Error('Select an available Codex model and effort.');
     signal.throwIfAborted();
     const [slug, effort] = model.split(':');
+    const permissions = parentAgent === 'antigravity' && bypass === true
+      ? ['--dangerously-bypass-approvals-and-sandbox']
+      : ['--sandbox', 'workspace-write'];
     const child = spawn(file, [...args, 'exec', '--json', '--ephemeral', '--ignore-user-config',
-      '--skip-git-repo-check', '--sandbox', 'workspace-write', '--model', slug, '--effort', effort, '-'],
+      '--skip-git-repo-check', ...permissions, '--model', slug, '--effort', effort, '-'],
     { cwd, env: { ...environment(), ...boardEnv }, windowsHide: true, signal });
     let result = '', failure = '', completed = false;
     const lines = createInterface({ input: child.stdout });
