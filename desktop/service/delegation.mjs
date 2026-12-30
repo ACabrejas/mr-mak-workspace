@@ -16,11 +16,13 @@ export class Delegation {
   constructor(target, { start, models } = {}) {
     if (!['gemini', 'codex'].includes(target)) throw new Error('Unknown delegation target.');
     this.target = target;
-    this.parent = target === 'codex' ? 'antigravity' : 'codex';
     this.label = target === 'codex' ? 'Codex' : 'Gemini';
-    this.parentLabel = target === 'codex' ? 'Antigravity' : 'Codex';
     this.start = start ?? (target === 'codex' ? startCodexWorker : startGeminiWorker);
     this.models = models ?? (target === 'codex' ? listCodexModels : listGeminiModels);
+  }
+
+  accepts(agent) {
+    return agent === 'antigravity' || (agent === 'codex' && this.target === 'gemini');
   }
 
   environment(id, origin) {
@@ -31,7 +33,7 @@ export class Delegation {
       [prefix + '_GRANT']: grant,
       [prefix + '_URL']: origin + '/api/sessions/' + id + '/' + this.target,
       [prefix + '_NODE']: process.execPath,
-      [prefix + '_CLI']: fileURLToPath(new URL('./delegate-cli.mjs', import.meta.url)),
+      [prefix + '_CLI']: fileURLToPath(new URL('./delegate-' + this.target + '.mjs', import.meta.url)),
     };
   }
 
@@ -45,7 +47,7 @@ export class Delegation {
   }
 
   launch(session, { model, prompt }) {
-    if (this.closed || session.agent !== this.parent || !session.open || !session.process) throw new Error('Open a running ' + this.parentLabel + ' chat first.');
+    if (this.closed || !this.accepts(session.agent) || !session.open || !session.process) throw new Error('Open a compatible running chat first.');
     if (typeof prompt !== 'string' || !prompt.trim() || prompt.length > 32000) throw new Error('Enter a task of up to 32,000 characters.');
     const valid = this.target === 'codex' ? validCodexModel(model) : typeof model === 'string' && /^gemini-[a-z0-9.-]{1,100}$/i.test(model);
     if (!valid) throw new Error('Select a ' + this.label + ' model.');
@@ -55,7 +57,9 @@ export class Delegation {
     let worker;
     try {
       const task = boardEnv?.MSGBOARD_INSTRUCTIONS ? job.prompt + '\n\n' + boardEnv.MSGBOARD_INSTRUCTIONS : job.prompt;
-      worker = this.start({ boardEnv, cwd: session.cwd, model, prompt: task, onStep: step => {
+      // Only the owning session can grant bypass. Ignore any request-body flags.
+      const bypass = this.target === 'gemini' && session.agent === 'antigravity' && session.bypass === true;
+      worker = this.start({ boardEnv, parentAgent: session.agent, bypass, cwd: session.cwd, model, prompt: task, onStep: step => {
         if (job.status === 'running') job.step = step;
       } });
     } catch (error) { this.boards?.revoke(boardEnv); throw error; }

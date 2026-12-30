@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Boards } from '../msgboard/index.mjs';
+import { Delegation } from '../delegation.mjs';
 
 const repo = fileURLToPath(new URL('../../../', import.meta.url));
 const installed = existsSync(path.join(repo, '.cache/msgboard/venv/Scripts/python.exe'));
@@ -78,6 +79,24 @@ test('real boards isolate groups, queue mentions, rotate credentials and persist
   assert.equal((await (await api(worker, 'me')).json()).external_id, worker.MSGBOARD_HANDLE);
   boards.revoke(worker);
   assert.equal((await api(worker, 'me')).status, 403);
+  // Use a real Board with an offline Gemini worker. The parent stays connected.
+  let temporary;
+  const task = Promise.withResolvers();
+  const gemini = new Delegation('gemini', { start({ boardEnv, parentAgent }) {
+    assert.equal(parentAgent, 'antigravity');
+    temporary = boardEnv;
+    return { done: task.promise, cancel: () => task.resolve('cancelled') };
+  } });
+  gemini.boards = boards;
+  const job = gemini.launch(b, { model: 'gemini-4-neon-low', prompt: 'Check Board identity' });
+  assert.equal(temporary.MSGBOARD_HANDLE, 'second-worker-' + job.id.slice(0, 12));
+  assert.equal((await (await api(temporary, 'mrmak')).json()).boardId, team.id);
+  assert.equal((await (await api(temporary, 'me')).json()).external_id, temporary.MSGBOARD_HANDLE);
+  task.resolve('done');
+  await task.promise;
+  assert.equal(job.status, 'completed');
+  assert.equal((await api(temporary, 'me')).status, 403);
+  assert.equal((await api(two, 'me')).status, 200);
   await boards.control({ action: 'restart', groupId: team.id });
   assert.equal((await (await api(two, 'activity?after=0')).json()).messages.length, 2);
   await boards.control({ action: 'member', groupId: team.id, sessionId: b.id, handle: 'new-handle' });

@@ -402,7 +402,7 @@ export async function createService({ repo, uiDir, stateDir, token = secret(), n
           const [, id, target, cancelId] = childRoute;
           const delegate = delegates[target];
           const parent = sessions.get(id);
-          if (parent.agent !== delegate.parent) throw new Error('Delegation requires a running ' + delegate.parentLabel + ' chat.');
+          if (!delegate.accepts(parent.agent)) throw new Error('This chat cannot delegate to ' + delegate.label + '.');
           if (method === 'GET' && !cancelId) {
             const models = url.searchParams.get('models') === '1' ? (await delegate.models()).map(item => item.id) : undefined;
             return json(response, 200, { jobs: delegate.jobs(id), models });

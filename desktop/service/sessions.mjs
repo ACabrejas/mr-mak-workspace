@@ -216,7 +216,7 @@ export class Sessions extends EventEmitter {
       env.CODEX_INTERNAL_ORIGINATOR_OVERRIDE = `mrmak_chat_${session.id}`;
       Object.assign(env, this.geminiEnvironment?.(session.id));
     } else if (session.agent === 'antigravity') {
-      Object.assign(env, this.codexEnvironment?.(session.id));
+      Object.assign(env, this.geminiEnvironment?.(session.id), this.codexEnvironment?.(session.id));
     }
     Object.assign(env, this.boardEnvironment?.(session));
     if (session.terminal) this.resetTerminal(session);

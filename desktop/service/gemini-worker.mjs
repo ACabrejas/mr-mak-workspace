@@ -34,7 +34,7 @@ export async function listGeminiModels(command = cli(), signal) {
 
 // Pin the model (including its effort suffix) and send exactly one turn over
 // stdin. Embedded server mode keeps cancellation local to this worker.
-export function startGeminiWorker({ model, cwd, prompt, boardEnv, onStep = () => {} }, command) {
+export function startGeminiWorker({ model, cwd, prompt, boardEnv, parentAgent, bypass, onStep = () => {} }, command) {
   const controller = new AbortController();
   const { signal } = controller;
   async function run() {
@@ -44,6 +44,7 @@ export function startGeminiWorker({ model, cwd, prompt, boardEnv, onStep = () =>
     if (!models.some(item => item.id === model)) throw new Error('Select an available Gemini model from agy models.');
     signal.throwIfAborted();
     const { file, args } = agy(['--model', model, '--no-server', '--disable-slash-commands',
+      ...(parentAgent === 'antigravity' && bypass === true ? ['--dangerously-skip-permissions'] : []),
       '--input-format', 'stream-json', '--output-format', 'stream-json']);
     const child = spawn(file, args, { cwd, env: { ...environment(), ...boardEnv }, windowsHide: true, signal });
     let result, lastStep, diagnostic = '', denied = false;
@@ -73,6 +74,10 @@ export function startGeminiWorker({ model, cwd, prompt, boardEnv, onStep = () =>
       child.stdin.end(JSON.stringify({ event: 'user', message: { content: prompt } }) + '\n');
     });
     signal.throwIfAborted();
+    // Headless agy can report SUCCESS with an empty reply after a denied tool.
+    if (parentAgent === 'antigravity' && denied) {
+      throw new Error('Antigravity denied a worker tool request. Check for partial work before retrying.');
+    }
     if (code !== 0 || result?.status !== 'SUCCESS' || typeof result.response !== 'string') {
       throw new Error(result?.error || diagnostic.trim() || 'Antigravity exited without a successful result.');
     }

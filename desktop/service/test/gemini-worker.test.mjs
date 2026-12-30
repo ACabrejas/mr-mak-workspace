@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { listGeminiModels, startGeminiWorker } from '../gemini-worker.mjs';
+import { Delegation } from '../delegation.mjs';
 
 const model = 'gemini-4-neon-low';
 const options = { model, cwd: process.cwd(), prompt: '--model other\n"第二行"\n/exit' };
@@ -44,6 +45,38 @@ test('a failed result or a missing result never counts as success', async () => 
   const cli = mockCli("console.log(JSON.stringify({event:'result',result:{status:'ERROR',error:'Quota exceeded'}}))");
   await assert.rejects(startGeminiWorker(options, cli).done, /Quota exceeded/);
   await assert.rejects(startGeminiWorker(options, mockCli('')).done, /without a successful result/);
+});
+
+test('only Gemini workers of a bypass-enabled Antigravity parent inherit bypass', async () => {
+  const cli = mockCli(`
+    process.stdin.resume();
+    const bypass = process.argv.includes('--dangerously-skip-permissions');
+    console.log(JSON.stringify({event:'result',result:{status:'SUCCESS',response:String(bypass)}}));
+  `);
+  for (const [agent, bypass, expected] of [
+    ['antigravity', true, true], ['antigravity', false, false],
+    ['antigravity', undefined, false], ['codex', true, false],
+  ]) {
+    let done;
+    const jobs = new Delegation('gemini', { start(input) {
+      const worker = startGeminiWorker(input, cli);
+      done = worker.done;
+      return worker;
+    } });
+    const parent = { id: 'tab', open: true, process: {}, cwd: options.cwd, agent, bypass };
+    const job = jobs.launch(parent, { model, prompt: 'Check flags', bypass: !expected });
+    assert.equal(await done, String(expected));
+    assert.equal(job.status, 'completed');
+    jobs.close();
+  }
+});
+
+test('Antigravity delegation reports headless permission denials even on exit zero', async () => {
+  const cli = mockCli(`
+    console.error('Tool denied. Check permissions.allow');
+    console.log(JSON.stringify({event:'result',result:{status:'SUCCESS',response:''}}));
+  `);
+  await assert.rejects(startGeminiWorker({ ...options, parentAgent: 'antigravity' }, cli).done, /denied/);
 });
 
 test('cancel stops the active process', async () => {

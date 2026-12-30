@@ -31,6 +31,9 @@ try {
     pty.spawn = (_file, _args, options) => { env = options.env; throw new Error('test PTY'); };
     try {
       await assert.rejects(service.sessions.launch(service.sessions.get(chats[1].id)), /test PTY/);
+      assert.ok(env.MRMAK_GEMINI_GRANT && env.MRMAK_CODEX_GRANT);
+      assert.notEqual(env.MRMAK_GEMINI_CLI, env.MRMAK_CODEX_CLI);
+      assert.notEqual(env.MRMAK_GEMINI_GRANT, env.MRMAK_CODEX_GRANT);
       if (enabled) assert.ok(env.MSGBOARD_URL && env.MSGBOARD_TOKEN && env.MSGBOARD_HANDLE === 'chat-1' && env.MSGBOARD_INSTRUCTIONS);
       else assert.ok(!Object.keys(env).some(key => key.startsWith('MSGBOARD_')));
     } finally { pty.spawn = original; }
