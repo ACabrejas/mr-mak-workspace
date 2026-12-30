@@ -21,7 +21,7 @@ working. Ask for missing personal preferences; do not invent a biography.
   visible until explicitly archived; new personal work normally omits that flag.
 - Respect the user's selected agent, model, permissions and generation budget.
   Keep paid job IDs and continue them after timeouts instead of duplicating jobs.
-- For Gemini delegation in a Mr. Mak Codex terminal, use the scoped helper
+- For Gemini delegation in a Mr. Mak Antigravity or Codex terminal, use the scoped helper
   `& $env:MRMAK_GEMINI_NODE $env:MRMAK_GEMINI_CLI models` in PowerShell.
   Pipe a focused task to the helper with `start MODEL`, then use `wait ID`,
   `list` or `cancel ID`. Review results and edits. See `desktop/README.md`.

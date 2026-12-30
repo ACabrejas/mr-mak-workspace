@@ -171,11 +171,11 @@ Each Antigravity terminal runs its own embedded server and receives a grant for 
 
 ### Gemini subagents
 
-Open a running Codex chat and select **Gemini** in the footer. Pick a direct Gemini model from the installed Antigravity CLI, describe a specific task and select **Start subagent**. Each worker gets the task and chat folder, uses your Antigravity quota and follows its headless permissions. It can change files. Give parallel workers separate files. Approval requests may be denied in headless mode.
+Open a running Antigravity or Codex chat and select **Gemini** in the footer. Pick a direct Gemini model from the installed Antigravity CLI, describe a specific task and select **Start subagent**. Each worker gets the task and chat folder, uses your Antigravity quota and can change files. Give parallel workers separate files. A Gemini worker launched by Antigravity inherits bypass only when the parent tab has it enabled. This allows unattended commands, including outside the working folder. With bypass off, Antigravity can deny tool calls and the job will show as failed. Check for partial work before retrying. Gemini workers launched by Codex keep their existing headless permissions.
 
 Use **Gemini** to read results or cancel a task. Closing the dialog keeps jobs running. Closing the parent terminal stops them. The last 20 finished tasks per chat are held in memory until Mr. Mak exits. Cancelling does not undo file changes.
 
-Codex can also use the chat's scoped helper. In PowerShell, run `& $env:MRMAK_GEMINI_NODE $env:MRMAK_GEMINI_CLI models`. Pipe the task into the same command with `start MODEL` in place of `models`. Use `list`, `wait ID` or `cancel ID` to manage tasks. Only the supplied task goes to the worker. Review the result and working tree before integrating edits.
+Both providers can use the chat's scoped Gemini helper. Antigravity also has a separate Codex helper. Use the same helper for a job's entire lifetime. In PowerShell, run `& $env:MRMAK_GEMINI_NODE $env:MRMAK_GEMINI_CLI models`. Pipe the task into the same command with `start MODEL` in place of `models`. Use `list`, `wait ID` or `cancel ID` to manage tasks. Select the exact model ID including effort. Workers receive the task and, on enabled Boards, Board guidance and a temporary identity. They receive no delegation grants. Review the result and working tree before integrating edits.
 
 ### Live agent count
 
